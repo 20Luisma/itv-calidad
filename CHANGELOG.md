@@ -4,13 +4,14 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.7.0] - 2026-11-28
 
 ### Added
-- Multi-stage non-root `Dockerfile` (`node:22-alpine`, `USER node`, `:ro` mount safe) and `.dockerignore` (#14, #15).
-- Automated multi-arch (`linux/amd64`, `linux/arm64`) publishing to GitHub Container Registry (`ghcr.io/20luisma/itv-calidad`) (#16).
-- Didactic `warn` detection in Station 3 (`TestsCoverageStation`) and Station 5 (`E2eBrowserStation`) for read-only Docker (`EROFS`) and cross-OS native binary mismatches (#17).
-- Open-source governance files: `CHANGELOG.md`, GitHub Issue Forms, and Pull Request template (#18).
+- **SARIF 2.1.0 Export (`--sarif`):** Standard GitHub Code Scanning output (`ExportReportSarif.ts`, CLI `--sarif`, and optional `sarif-file`/`sarif-path` in `action.yml`) (#20, #21).
+- **Declarative Repository Config (`itv.config.json` / `.itvrc.json`):** Per-repository thresholds (`minCoverage`, `commandTimeoutMs`, `targetUrl`, `lang`, `skipStations`) with CLI override precedence (#22, #23).
+- **Multi-Arch Docker Image (`ghcr.io/20luisma/itv-calidad`):** Multi-stage non-root `Dockerfile` (`node:22-alpine`, `USER node`, `:ro` mount safe), `.dockerignore`, and automated `linux/amd64` + `linux/arm64` publishing to GitHub Container Registry (#14, #15, #16).
+- **Container `:ro` Environment Resilience:** Didactic `warn` detection in Station 3 (`TestsCoverageStation`) and Station 5 (`E2eBrowserStation`) for read-only Docker (`EROFS`) and cross-OS native binary mismatches (#17).
+- **Open-Source Governance:** `CHANGELOG.md`, GitHub Issue Forms (`bug_report.yml`, `feature_request.yml`), and `PULL_REQUEST_TEMPLATE.md` (#18, #19).
 
 ## [1.6.2] - 2026-11-28
 

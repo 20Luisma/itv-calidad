@@ -74,7 +74,7 @@ function buildLocation(
   return [{ physicalLocation }];
 }
 
-export function exportReportAsSarif(report: InspectionReport, toolVersion = '1.6.2'): SarifLog {
+export function exportReportAsSarif(report: InspectionReport, toolVersion = '1.7.0'): SarifLog {
   const rulesById = new Map<string, SarifRule>();
   const results: SarifResult[] = [];
 
@@ -123,6 +123,6 @@ export function exportReportAsSarif(report: InspectionReport, toolVersion = '1.6
   };
 }
 
-export function exportReportAsSarifJson(report: InspectionReport, toolVersion = '1.6.2'): string {
+export function exportReportAsSarifJson(report: InspectionReport, toolVersion = '1.7.0'): string {
   return JSON.stringify(exportReportAsSarif(report, toolVersion), null, 2);
 }

@@ -25,13 +25,15 @@
   - `docs/adr/ADR-003-estacion-7-sonar-observabilidad.md`
 
 ## Estado Actual y Próximos Pasos
-- **Estado actual (`v1.6.2` LIVE en `main` `019b7b7` — 6/6 Issues cerrados vía PRs `#5`–`#8`, `#12`, `#13` con CI en verde):**
-  - Auto-ITV propia en **7/7 APTO** (`0 observaciones · 0 desfavorables · 0 omitidas`): `tsc --noEmit` 0 errores (motor + extensión), **53/53 tests (11 archivos) · 85.79% cobertura** Vitest (>75% gate), **0 CVEs**, **Checklist 6/6 (100%)**, **Playwright E2E** y **0 duplicados DRY**.
-  - **6 stacks nativos:** **Node/TS · PHP · Python · .NET/C# · Go · Flutter/Dart** (probado en vivo contra SDK oficial `.NET 8` en Docker y contra `app_flutter` real en Mac).
-  - **Novedades `v1.6.2` (PRs `#12` y `#13`):**
-    - PR `#12` (`Closes #10`): reconocimiento de `pubspec.lock` y gestor `pub` en Estación 4 (`SecurityCvesStation`) y checklist `supply-chain-cves` (`SecurityChecklistScanner`), con 2 tests unitarios.
-    - PR `#13` (`Closes #11`): Estación 5 contextualizada para Flutter móvil (`integration_test` en vez de Playwright) + nuevo `StaticFlutterA11yScanner.ts` en Estación 6 auditando `lib/**/*.dart` (`IconButton` sin `tooltip`, `Image` sin `semanticLabel`, `GestureDetector`/`InkWell` sin `Semantics`), con 3 tests unitarios.
-    - Hero de `README.md` y `README.en.md` simplificado con gancho directo en 1 línea (`npx -y itv-calidad . --fast`).
+- **Estado actual (`v1.7.0` en `main` — 100% Issues cerrados vía PRs `#5`–`#9`, `#12`–`#13`, `#15`–`#17`, `#19`, `#21`, `#23` con CI en verde):**
+  - Auto-ITV propia en **7/7 APTO** (`0 observaciones · 0 desfavorables · 0 omitidas`): `tsc --noEmit` 0 errores (motor + extensión), **63/63 tests (14 archivos) · 86.27% cobertura** Vitest (>75% gate), **0 CVEs**, **Checklist 6/6 (100%)**, **Playwright E2E** y **0 duplicados DRY**.
+  - **6 stacks nativos:** **Node/TS · PHP · Python · .NET/C# · Go · Flutter/Dart**.
+  - **Novedades `v1.7.0` (PRs `#15`–`#23`):**
+    - **Docker Multi-Arch GHCR (`ghcr.io/20luisma/itv-calidad`):** `Dockerfile` multi-stage no-root (`node:22-alpine`, `USER node`, `:ro`), `.dockerignore`, workflow `.github/workflows/docker.yml` (`linux/amd64` + `linux/arm64`) y detección didáctica `warn` para `EROFS` / binarios nativos en E3 y E5 (PRs `#15`, `#16`, `#17`).
+    - **Gobernanza Open-Source:** `CHANGELOG.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`, `.github/PULL_REQUEST_TEMPLATE.md` (PR `#19`).
+    - **SARIF 2.1.0 (`--sarif`):** `src/application/ExportReportSarif.ts`, flag `--sarif` en CLI y `sarif-file`/`sarif-path` en `action.yml` para GitHub Code Scanning (PR `#21`).
+    - **Configuración declarativa por repo:** `src/infrastructure/config/loadRepoItvConfig.ts` (`itv.config.json` / `.itvrc.json`) integrado en `RunItvInspection` con precedencia CLI > config > defaults (PR `#23`).
+  - **Seguridad y reglas en Mac:** Regla 13 (Modo Repo Externo / Cliente) añadida en `~/.gemini/GEMINI.md` + **Escudo Global de Git** (`~/.githooks-global/{pre-commit,pre-push}`) bloqueando archivos personales, `/Users/admin/` y push directo a `main/master/production` en repos externos.
   - **Distribución y credibilidad (`v1.6.2` publicada):**
     - **npm (`1.6.2` live):** `npx -y itv-calidad . --fast --lang en` / `--mcp` / `--init-hook`.
     - **VS Code Marketplace (`1.6.2` subida, 2 instalaciones únicas reales)** + **Open VSX (`1.6.2` subida)** + **GitHub Release `v1.6.2`** + **GitHub Marketplace Action**.
