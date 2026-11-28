@@ -27,6 +27,10 @@ inputs:
     description: 'Fail the workflow if warnings are found (true/false)'
     required: false
     default: 'false'
+  sarif-file:
+    description: 'Optional output path for SARIF 2.1.0 report (GitHub Code Scanning)'
+    required: false
+    default: ''
   github-token:
     description: 'GitHub token used to post sticky PR comments'
     required: false
@@ -39,6 +43,9 @@ outputs:
   report-path:
     description: 'Path to the generated Markdown evidence report'
     value: ${{ steps.run-itv.outputs.report_path }}
+  sarif-path:
+    description: 'Path to the generated SARIF 2.1.0 report (when sarif-file input is set)'
+    value: ${{ steps.run-itv.outputs.sarif_path }}
 
 runs:
   using: 'composite'
@@ -50,11 +57,16 @@ runs:
         INPUT_REPO_PATH: ${{ inputs.repo-path }}
         INPUT_MIN_COVERAGE: ${{ inputs.min-coverage }}
         INPUT_LANG: ${{ inputs.lang }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
       run: |
         REPORT_FILE="${RUNNER_TEMP:-/tmp}/itv-report.md"
         set +e
         npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" --markdown > "$REPORT_FILE"
         EXIT_CODE=$?
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" --sarif > "$INPUT_SARIF_FILE"
+          echo "sarif_path=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
+        fi
         set -e
 
         echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"

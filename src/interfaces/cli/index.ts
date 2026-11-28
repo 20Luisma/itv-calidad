@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { exportReportAsMarkdown } from '../../application/ExportReportMarkdown.js';
+import { exportReportAsSarifJson } from '../../application/ExportReportSarif.js';
 import { initPrePushHook } from '../../application/InitPrePushHook.js';
 import { RunItvInspection } from '../../application/RunItvInspection.js';
 import { getCoreLabels, getLocalizedStationName, type SupportedLang } from '../../domain/i18n.js';
@@ -49,6 +50,7 @@ Opciones:
   --url <http://...>   URL local opcional para auditoría WCAG 2.1 AA en vivo (pa11y)
   --json               Imprime el reporte completo en JSON (útil para evidencias/CI)
   --markdown, --md     Imprime el informe de evidencia en Markdown
+  --sarif              Exporta hallazgos en formato SARIF 2.1.0 (GitHub Code Scanning)
   --mcp                Inicia el servidor MCP Stdio (+ MCP App embebida)
   --init-hook          Instala el hook portable .githooks/pre-push en el repositorio
   --force              Sobrescribe .githooks/pre-push si ya existe (junto con --init-hook)
@@ -135,6 +137,8 @@ async function main(): Promise<void> {
       console.log(JSON.stringify(report, null, 2));
     } else if (options.format === 'markdown') {
       console.log(exportReportAsMarkdown(report, options.lang));
+    } else if (options.format === 'sarif') {
+      console.log(exportReportAsSarifJson(report));
     } else {
       const verdictColor =
         report.verdict === 'DESFAVORABLE'

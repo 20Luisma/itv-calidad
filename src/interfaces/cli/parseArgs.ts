@@ -4,7 +4,7 @@ export interface CliOptions {
   readonly repoPath: string;
   readonly slowMotionMs: number;
   readonly minCoverage: number;
-  readonly format: 'pretty' | 'json' | 'markdown';
+  readonly format: 'pretty' | 'json' | 'markdown' | 'sarif';
   readonly showHelp: boolean;
   readonly startMcp: boolean;
   readonly initHook: boolean;
@@ -17,7 +17,7 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
   let repoPath = defaultRepoPath;
   let slowMotionMs = 800;
   let minCoverage = 75;
-  let format: 'pretty' | 'json' | 'markdown' = 'pretty';
+  let format: 'pretty' | 'json' | 'markdown' | 'sarif' = 'pretty';
   let showHelp = false;
   let startMcp = false;
   let initHook = false;
@@ -45,6 +45,9 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
       slowMotionMs = 0;
     } else if (arg === '--markdown' || arg === '--md') {
       format = 'markdown';
+      slowMotionMs = 0;
+    } else if (arg === '--sarif') {
+      format = 'sarif';
       slowMotionMs = 0;
     } else if (arg === '--url' && argv[i + 1]) {
       targetUrl = argv[i + 1]?.trim();
