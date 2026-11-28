@@ -21,7 +21,7 @@ npx -y itv-calidad . --fast
 Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flutter/Dart**) y revisa **sintaxis, tipos, tests, secretos filtrados, CVEs, accesibilidad y deuda técnica** antes de subir código a Git. **Nunca modifica ni borra tus archivos.**
 
 - 🧩 **¿Prefieres botones en tu editor?** [Instalar en VS Code](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Instalar en Cursor / Windsurf / Antigravity](https://open-vsx.org/extension/20luisma/itv-calidad-vscode)
-- 🤖 **¿Usas agentes IA (MCP) o GitHub Actions?** Configúralo en 1 línea con `npx -y itv-calidad --mcp` o `uses: 20Luisma/itv-calidad@v1.6.1`.
+- 🤖 **¿Usas agentes IA (MCP) o GitHub Actions?** Configúralo en 1 línea con `npx -y itv-calidad --mcp` o `uses: 20Luisma/itv-calidad@v1.6.2`.
 
 ![Demo en vivo de la extensión de barra lateral ITV de Código (7 estaciones + semáforo + árbol de hallazgos)](docs/assets/itv-vscode-demo.gif)
 
@@ -33,7 +33,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 | **Botón visual en la barra lateral de tu IDE** | **Extensión VS Code / Open VSX** | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Open VSX](https://open-vsx.org/extension/20luisma/itv-calidad-vscode) |
 | **Que tu agente IA lo ejecute antes de pushear** | **Servidor MCP + MCP App** | `npx -y itv-calidad --mcp` ([ver guía](#opción-1--mcp-app-interactiva-y-servidor-mcp-antigravity-cursor-claude-code)) |
 | **Frenar cada `git push` automáticamente** | **Hook `pre-push` (0 tokens)** | `npx -y itv-calidad --init-hook` |
-| **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.6.1` |
+| **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.6.2` |
 
 ---
 
@@ -87,7 +87,7 @@ npx -y itv-calidad --mcp
 
 **En GitHub Actions (comentario automático en Pull Requests):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.6.1
+- uses: 20Luisma/itv-calidad@v1.6.2
   with:
     min-coverage: '75'
     lang: 'es'
