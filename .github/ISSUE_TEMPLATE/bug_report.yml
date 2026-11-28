@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a false positive, crash, or unexpected station result
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in **ITV Code Gate (`itv-calidad`)**! Please include enough detail to reproduce it cleanly.
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface used
+      options:
+        - CLI (npx / npm)
+        - VS Code / Open VSX Extension
+        - MCP Server / MCP App
+        - GitHub Action
+        - Docker Image (GHCR)
+        - Local Web Dashboard (SSE)
+    validations:
+      required: true
+  - type: dropdown
+    id: stack
+    attributes:
+      label: Inspected repository stack
+      options:
+        - Node.js / TypeScript
+        - PHP
+        - Python
+        - .NET / C#
+        - Go
+        - Flutter / Dart
+        - Mixed / Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior vs. the expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Command & output (redact any secrets)
+      description: Paste the exact command and relevant terminal/station output.
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g. macOS 15 arm64, Node 22.x, itv-calidad 1.6.2"
+    validations:
+      required: true

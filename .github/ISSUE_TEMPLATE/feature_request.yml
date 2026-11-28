@@ -1,0 +1,31 @@
+name: Feature Request
+description: Propose a new stack, station check, integration, or UX improvement
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make **ITV Code Gate (`itv-calidad`)** even more useful for local pre-push quality & security? Tell us about it below.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What real problem or workflow gap does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work (CLI flags, station output, config, etc.)?
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Alignment with project principles
+      options:
+        - label: Works 100% locally with zero mandatory external accounts or paid tokens
+        - label: Strictly read-only on inspected repositories (never mutates user files)
+        - label: Zero false greens (preserves real failure exit codes)
