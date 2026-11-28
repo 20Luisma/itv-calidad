@@ -1,10 +1,21 @@
-## Resumen / Summary
-Describe brevemente qué cambia este PR y por qué.
+## Summary
 
-## Checklist de calidad / Quality Gate
-- [ ] `npm run typecheck` pasa con 0 errores
-- [ ] `npm run test:coverage` pasa con cobertura >= 75%
-- [ ] `npm run audit:deps` reporta 0 vulnerabilidades (CVEs)
-- [ ] `npm run itv -- . --fast` termina en `APTO`
-- [ ] Si afecta a la extensión VS Code: `npx tsc -p extensions/vscode-itv/tsconfig.json --noEmit && npm run build:vscode`
-- [ ] Sin secretos, tokens ni rutas locales hardcodeadas
+<!-- Describe what this PR changes and why. Link the issue with "Closes #N" if applicable. -->
+
+Closes #
+
+## Type of change
+
+- [ ] Bug fix (`fix:`)
+- [ ] New feature (`feat:`)
+- [ ] Refactor / cleanup (`refactor:`)
+- [ ] Documentation / governance (`docs:`)
+
+## Verification checklist
+
+- [ ] `npm run typecheck` passes with 0 errors
+- [ ] `npm run test:coverage` passes (`>= 75%` coverage gate)
+- [ ] `npm run audit:deps` reports 0 vulnerabilities
+- [ ] `npm run itv -- . --fast` passes **7/7 APTO**
+- [ ] No secrets, hardcoded tokens, or local machine paths included
+- [ ] Changes stay read-only on inspected repositories and preserve real exit codes (zero false greens)
