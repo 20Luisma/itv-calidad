@@ -293,3 +293,9 @@ npm run itv -- . --fast # Auto-inspección 7/7 de la propia ITV
 - [docs/adr/ADR-001-arquitectura-itv-didactica.md](docs/adr/ADR-001-arquitectura-itv-didactica.md) — Decisión arquitectónica inicial.
 - [docs/adr/ADR-002-checklist-diligencia-debida-seguridad.md](docs/adr/ADR-002-checklist-diligencia-debida-seguridad.md) — Checklist de Tranquilidad / Diligencia Debida.
 - [docs/adr/ADR-003-estacion-7-sonar-observabilidad.md](docs/adr/ADR-003-estacion-7-sonar-observabilidad.md) — Estación 7: Calidad Sonar y Observabilidad (Sentry).
+
+---
+
+## Auditorías técnicas y reglas a medida para equipos
+
+`itv-calidad` es **100% open-source (MIT) y gratuito**. Si tu equipo necesita una auditoría técnica previa a producción, un plan de remediación priorizado o integrar reglas y gates personalizados en su pipeline de CI (`Node/TS`, `PHP`, `Flutter`), puedes escribir a [martinpallante@gmail.com](mailto:martinpallante@gmail.com).

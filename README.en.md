@@ -239,3 +239,9 @@ npm run itv -- . --fast # 7/7 self-inspection
 ## Technical Documentation
 - [AGENTS.md](AGENTS.md) — Engineering protocol and project contracts.
 - [SECURITY.md](SECURITY.md) — Safe execution policy and threat model for trusted repositories.
+
+---
+
+## Technical Audits & Custom Team Quality Gates
+
+`itv-calidad` is **100% open-source (MIT) and free**. If your team needs a pre-launch code audit, a prioritized remediation roadmap, or custom rules and CI quality gates (`Node/TS`, `PHP`, `Flutter`), feel free to reach out at [martinpallante@gmail.com](mailto:martinpallante@gmail.com).
