@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
+import { scanStaticFlutterAccessibility } from '../scanners/StaticFlutterA11yScanner.js';
 import { scanStaticHtmlAccessibility } from '../scanners/StaticHtmlA11yScanner.js';
 
 const LOCAL_CHROME_PATHS = [
@@ -150,6 +151,25 @@ export class AccessibilityUiStation implements StationRunner {
       );
     }
 
+    // 4. Auditoría estática de accesibilidad móvil en widgets Flutter (lib/**/*.dart)
+    let flutterFilesScanned = 0;
+    if (stack.hasFlutterProject) {
+      const flutterScan = await scanStaticFlutterAccessibility(repoPath);
+      flutterFilesScanned = flutterScan.filesScanned;
+      if (flutterScan.filesScanned > 0) {
+        commands.push(`auditoría estática Flutter a11y (${flutterScan.filesScanned} archivo(s) en lib/)`);
+        findings.push(...flutterScan.findings);
+        if (flutterScan.findings.some((f) => f.severity === 'error')) {
+          hardFailed = true;
+        }
+        outputs.push(
+          flutterScan.findings.length === 0
+            ? `Auditoría estática Flutter: ${flutterScan.filesScanned} archivo(s) en lib/ sin hallazgos de tooltip, semanticLabel ni Semantics.`
+            : `Auditoría estática Flutter: ${flutterScan.findings.length} recomendación(es) en ${flutterScan.filesScanned} archivo(s) de lib/.`
+        );
+      }
+    }
+
     const durationMs = Date.now() - startedAt;
 
     if (commands.length === 0) {
@@ -179,7 +199,7 @@ export class AccessibilityUiStation implements StationRunner {
       rawOutput: outputs.filter(Boolean).join('\n\n'),
       findings,
       metrics: {
-        viewsScanned: staticScan.filesScanned
+        viewsScanned: staticScan.filesScanned + flutterFilesScanned
       }
     });
   }
