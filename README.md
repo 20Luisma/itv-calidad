@@ -34,6 +34,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 | **Que tu agente IA lo ejecute antes de pushear** | **Servidor MCP + MCP App** | `npx -y itv-calidad --mcp` ([ver guía](#opción-1--mcp-app-interactiva-y-servidor-mcp-antigravity-cursor-claude-code)) |
 | **Frenar cada `git push` automáticamente** | **Hook `pre-push` (0 tokens)** | `npx -y itv-calidad --init-hook` |
 | **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.6.2` |
+| **Auditar en contenedor aislado (`:ro`)** | **Imagen Docker (GHCR)** | `docker run --rm -v "$PWD":/repo:ro ghcr.io/20luisma/itv-calidad /repo --fast` |
 
 ---
 
