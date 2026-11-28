@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { buildInspectionReport } from '../domain/report.js';
+import { buildInspectionReport, createStationResult } from '../domain/report.js';
 import type {
   CommandExecutor,
   InspectionEventListener,
   InspectionOptions,
   InspectionReport,
   StationContext,
+  StationId,
   StationResult,
   StationRunner
 } from '../domain/types.js';
+import { loadRepoItvConfig } from '../infrastructure/config/loadRepoItvConfig.js';
 import { detectRepoStack } from './DetectRepoStack.js';
 
 const DEFAULT_SLOW_MOTION_MS = 900;
@@ -53,12 +55,17 @@ export class RunItvInspection {
   ): Promise<InspectionReport> {
     const inspectionId = randomUUID();
     const slowMotionMs = options.slowMotionMs ?? DEFAULT_SLOW_MOTION_MS;
-    const minCoverage = options.minCoverage ?? DEFAULT_MIN_COVERAGE;
-    const commandTimeoutMs = options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
     const startedAt = new Date();
 
     try {
       const stack = await detectRepoStack(options.repoPath);
+      const { config: repoConfig, sourceFile } = await loadRepoItvConfig(stack.repoPath);
+
+      const minCoverage = options.minCoverage ?? repoConfig.minCoverage ?? DEFAULT_MIN_COVERAGE;
+      const commandTimeoutMs =
+        options.commandTimeoutMs ?? repoConfig.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
+      const effectiveTargetUrl = options.targetUrl ?? repoConfig.targetUrl;
+      const skipStations = new Set<StationId>(repoConfig.skipStations ?? []);
 
       onEvent?.({
         type: 'inspection:start',
@@ -75,7 +82,7 @@ export class RunItvInspection {
         minCoverage,
         commandTimeoutMs,
         executor: this.executor,
-        ...(options.targetUrl ? { targetUrl: options.targetUrl } : {}),
+        ...(effectiveTargetUrl ? { targetUrl: effectiveTargetUrl } : {}),
         ...(options.signal ? { signal: options.signal } : {})
       };
 
@@ -95,7 +102,16 @@ export class RunItvInspection {
           await delayWithAbort(Math.round(slowMotionMs * 0.45), options.signal);
         }
 
-        const result = await station.run(context);
+        const result = skipStations.has(station.metadata.id)
+          ? createStationResult({
+              metadata: station.metadata,
+              command: `Omitida por ${sourceFile ?? 'itv.config.json'}`,
+              status: 'skipped',
+              durationMs: 0,
+              summary: `Estación omitida explícitamente en ${sourceFile ?? 'itv.config.json'}.`,
+              rawOutput: `Configuración skipStations en ${sourceFile ?? 'itv.config.json'}.`
+            })
+          : await station.run(context);
         results.push(result);
 
         onEvent?.({
