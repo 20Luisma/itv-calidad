@@ -26,6 +26,7 @@ describe('Empaquetado Docker y publicación GHCR (#14)', () => {
     const workflow = await readFile(path.join(ROOT, '.github/workflows/docker.yml'), 'utf8');
     expect(workflow).toContain('packages: write');
     expect(workflow).toContain('ghcr.io/20luisma/itv-calidad');
+    expect(workflow).toContain('platforms: linux/amd64,linux/arm64');
     expect(workflow).toContain("if: github.event_name != 'pull_request'");
     expect(workflow).toContain('docker run --rm -v "$PWD":/repo:ro');
   });
