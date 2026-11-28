@@ -99,12 +99,40 @@ export class E2eBrowserStation implements StationRunner {
     }
 
     if (res.exitCode !== 0 || res.timedOut) {
+      const isEnvError =
+        !res.timedOut &&
+        /EROFS|read-only file system|Executable doesn't exist|Failed to launch|Host system is missing dependencies/i.test(
+          combinedOutput
+        );
+
+      if (isEnvError) {
+        return createStationResult({
+          metadata: this.metadata,
+          command: res.command,
+          status: 'warn',
+          durationMs,
+          summary:
+            'Entorno E2E no disponible (volumen montado en solo lectura :ro o navegador Playwright ausente en el contenedor).',
+          rawOutput: combinedOutput,
+          findings: [
+            {
+              severity: 'warning',
+              title: 'Playwright requiere entorno con navegador y permiso de escritura',
+              reason:
+                'El fallo proviene del entorno contenedor/`:ro` (EROFS o navegadores no instalados), no de un flujo roto en tu aplicación.',
+              howToFix:
+                'Ejecuta `npm run test:e2e` o `npx -y itv-calidad . --fast` directamente en tu máquina local para validar E5.'
+            }
+          ]
+        });
+      }
+
       const findings: Finding[] = [
         {
           severity: 'error',
           title: res.timedOut ? 'Timeout en pruebas E2E' : 'Fallaron las pruebas E2E en navegador',
           reason: combinedOutput.slice(-600) || `Exit code ${String(res.exitCode)}`,
-          howToFix: `Reproducí en local con \`${res.command}\` y revisá el reporte de Playwright para ver el paso exacto que falló.`
+          howToFix: `Reproduce en local con \`${res.command}\` y revisa el reporte de Playwright para ver el paso exacto que falló.`
         }
       ];
 

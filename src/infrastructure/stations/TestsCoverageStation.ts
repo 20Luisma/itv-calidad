@@ -137,11 +137,39 @@ export class TestsCoverageStation implements StationRunner {
     }
 
     if (res.exitCode !== 0 || res.timedOut) {
+      const isEnvMismatch =
+        !res.timedOut &&
+        /EROFS|read-only file system|ERR_DLOPEN_FAILED|Cannot find module ['"][^'"]*(?:binding|darwin|win32|linux-x64|linux-arm64|wasi)/i.test(
+          combinedOutput
+        );
+
+      if (isEnvMismatch) {
+        findings.push({
+          severity: 'warning',
+          title: 'Entorno incompatible para ejecutar tests (binarios nativos de otro SO o volumen :ro)',
+          reason:
+            'Se detectó un fallo de entorno (binarios nativos de macOS/Windows dentro de Docker Linux o volumen montado en solo lectura `:ro`), no un fallo funcional de tus tests.',
+          howToFix:
+            'Ejecuta `npx -y itv-calidad . --fast` directamente en tu máquina host para correr la suite de tests con tus binarios nativos.'
+        });
+
+        return createStationResult({
+          metadata: this.metadata,
+          command: res.command,
+          status: 'warn',
+          durationMs,
+          summary:
+            'Tests omitidos por incompatibilidad de entorno (binarios nativos de otro SO o volumen :ro).',
+          rawOutput: combinedOutput,
+          findings
+        });
+      }
+
       findings.push({
         severity: 'error',
         title: res.timedOut ? 'Timeout ejecutando tests' : 'Fallaron uno o más tests automáticos',
         reason: combinedOutput.slice(-600) || `Código de salida ${String(res.exitCode)}`,
-        howToFix: `Ejecutá \`${res.command}\` en local, reproducí el fallo y corregí el código o contrato roto.`
+        howToFix: `Ejecuta \`${res.command}\` en local, reproduce el fallo y corrige el código o contrato roto.`
       });
 
       return createStationResult({
