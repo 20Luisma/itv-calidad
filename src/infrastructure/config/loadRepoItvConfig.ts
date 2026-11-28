@@ -1,0 +1,90 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { STATION_CATALOG } from '../../domain/catalog.js';
+import type { SupportedLang } from '../../domain/i18n.js';
+import type { StationId } from '../../domain/types.js';
+
+const VALID_STATION_IDS = new Set<StationId>(Object.keys(STATION_CATALOG) as StationId[]);
+
+export interface RepoItvConfig {
+  readonly minCoverage?: number;
+  readonly commandTimeoutMs?: number;
+  readonly targetUrl?: string;
+  readonly lang?: SupportedLang;
+  readonly skipStations?: readonly StationId[];
+}
+
+export interface LoadedRepoItvConfig {
+  readonly config: RepoItvConfig;
+  readonly sourceFile?: string;
+}
+
+const CONFIG_FILENAMES = ['itv.config.json', '.itvrc.json'] as const;
+
+function sanitizeConfig(raw: unknown): RepoItvConfig {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const obj = raw as Record<string, unknown>;
+  const out: {
+    minCoverage?: number;
+    commandTimeoutMs?: number;
+    targetUrl?: string;
+    lang?: SupportedLang;
+    skipStations?: StationId[];
+  } = {};
+
+  if (
+    typeof obj.minCoverage === 'number' &&
+    Number.isFinite(obj.minCoverage) &&
+    obj.minCoverage >= 0 &&
+    obj.minCoverage <= 100
+  ) {
+    out.minCoverage = obj.minCoverage;
+  }
+
+  if (
+    typeof obj.commandTimeoutMs === 'number' &&
+    Number.isFinite(obj.commandTimeoutMs) &&
+    obj.commandTimeoutMs >= 5_000 &&
+    obj.commandTimeoutMs <= 600_000
+  ) {
+    out.commandTimeoutMs = obj.commandTimeoutMs;
+  }
+
+  if (typeof obj.targetUrl === 'string' && obj.targetUrl.trim().length > 0) {
+    out.targetUrl = obj.targetUrl.trim();
+  }
+
+  if (obj.lang === 'es' || obj.lang === 'en') {
+    out.lang = obj.lang;
+  }
+
+  if (Array.isArray(obj.skipStations)) {
+    const valid = obj.skipStations.filter(
+      (id): id is StationId => typeof id === 'string' && VALID_STATION_IDS.has(id as StationId)
+    );
+    if (valid.length > 0) {
+      out.skipStations = [...new Set(valid)];
+    }
+  }
+
+  return out;
+}
+
+export async function loadRepoItvConfig(repoPath: string): Promise<LoadedRepoItvConfig> {
+  for (const filename of CONFIG_FILENAMES) {
+    const fullPath = path.join(repoPath, filename);
+    try {
+      const content = await readFile(fullPath, 'utf8');
+      const parsed: unknown = JSON.parse(content);
+      return {
+        config: sanitizeConfig(parsed),
+        sourceFile: filename
+      };
+    } catch {
+      // Archivo ausente o JSON inválido: probar siguiente candidato sin romper la inspección
+    }
+  }
+  return { config: {} };
+}
