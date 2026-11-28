@@ -25,22 +25,22 @@
   - `docs/adr/ADR-003-estacion-7-sonar-observabilidad.md`
 
 ## Estado Actual y Próximos Pasos
-- **Estado actual (v1.6.0 lista en `main` `dd6da9a` — 4/4 Issues del roadmap cerrados vía PRs `#5`–`#8` con CI en verde):**
-  - Auto-ITV propia en **7/7 APTO** (`0 observaciones · 0 desfavorables · 0 omitidas`): `tsc --noEmit` 0 errores (motor + extensión), **48/48 tests (11 archivos) · 85.43% stmts / 86.74% lines** Vitest (>75% gate), **0 CVEs**, **Checklist 6/6 (100%)**, **Playwright E2E 3/3** y **0 duplicados DRY**.
+- **Estado actual (`v1.6.2` LIVE en `main` `019b7b7` — 6/6 Issues cerrados vía PRs `#5`–`#8`, `#12`, `#13` con CI en verde):**
+  - Auto-ITV propia en **7/7 APTO** (`0 observaciones · 0 desfavorables · 0 omitidas`): `tsc --noEmit` 0 errores (motor + extensión), **53/53 tests (11 archivos) · 85.79% cobertura** Vitest (>75% gate), **0 CVEs**, **Checklist 6/6 (100%)**, **Playwright E2E** y **0 duplicados DRY**.
   - **6 stacks nativos:** **Node/TS · PHP · Python · .NET/C# · Go · Flutter/Dart** (probado en vivo contra SDK oficial `.NET 8` en Docker y contra `app_flutter` real en Mac).
-  - **Novedades `v1.6.0` (4 PRs mergeados):**
-    - PR `#5` (`Closes #1`): salida nativa `EN / ES` (`src/domain/i18n.ts`, `--lang es|en` en CLI, Markdown y MCP `run_itv`).
-    - PR `#6` (`Closes #2`): GitHub Action oficial (`action.yml`) con `$GITHUB_STEP_SUMMARY`, comentario sticky sin spam en PRs y gate estricto sin falsos verdes.
-    - PR `#7` (`Closes #3`): soporte nativo **Flutter/Dart** (`pubspec.yaml`, `dart analyze`, `flutter test`/`dart test`, `.dart`) y **Go** (`go.mod`, `go vet`, `go test -cover`, `govulncheck`, `.go`).
-    - PR `#8` (`Closes #4`): workflow automático `.github/workflows/release.yml` disparado por tags `v*.*.*` (gates + build `.vsix` + GitHub Release automático + hooks opcionales para `npm` y Open VSX).
-  - **Distribución y credibilidad (`v1.6.0` / `v1.6.1` LIVE en 4 plataformas):**
-    - **npm (`1.6.0` live):** `npx -y itv-calidad . --fast --lang en` / `--mcp` / `--init-hook`.
-    - **VS Code Marketplace (`1.6.0` live)** + **Open VSX (`1.6.0` live, 259 descargas)**.
-    - **GitHub Marketplace (`v1.6.1` live):** `https://github.com/marketplace/actions/itv-code-gate-7-station-quality-security-audit` (7.ª tienda/registro oficial en el perfil `20Luisma`).
+  - **Novedades `v1.6.2` (PRs `#12` y `#13`):**
+    - PR `#12` (`Closes #10`): reconocimiento de `pubspec.lock` y gestor `pub` en Estación 4 (`SecurityCvesStation`) y checklist `supply-chain-cves` (`SecurityChecklistScanner`), con 2 tests unitarios.
+    - PR `#13` (`Closes #11`): Estación 5 contextualizada para Flutter móvil (`integration_test` en vez de Playwright) + nuevo `StaticFlutterA11yScanner.ts` en Estación 6 auditando `lib/**/*.dart` (`IconButton` sin `tooltip`, `Image` sin `semanticLabel`, `GestureDetector`/`InkWell` sin `Semantics`), con 3 tests unitarios.
+    - Hero de `README.md` y `README.en.md` simplificado con gancho directo en 1 línea (`npx -y itv-calidad . --fast`).
+  - **Distribución y credibilidad (`v1.6.2` publicada):**
+    - **npm (`1.6.2` live):** `npx -y itv-calidad . --fast --lang en` / `--mcp` / `--init-hook`.
+    - **VS Code Marketplace (`1.6.2` subida, 2 instalaciones únicas reales)** + **Open VSX (`1.6.2` subida)** + **GitHub Release `v1.6.2`** + **GitHub Marketplace Action**.
+    - **Perfil GitHub `20Luisma/20Luisma`:** cabecera SVG animada propia (claro/oscuro), proyectos destacados arriba, trayectoria honesta (web desde 2008, apps/IA desde 2023) y disponibilidad full-time clara.
     - **Directorios & comunidad:** **Glama.ai** verificado (`by 20Luisma ✓`, **TDQS A**, icono oficial), **M8ven Trust Index B · Emerging**, PR oficial **`punkpeye/awesome-mcp-servers#21012`**, Discord oficial MCP (`#showcase`) y envío editorial confirmado en **`console.dev`**.
     - **Regla global actualizada:** flujo `Issue → rama → PR con CI verde → Merge` añadido a `~/.gemini/GEMINI.md` para repos públicos/open-source.
 - **Próximos pasos:**
-  - Lanzar **Show HN** (martes–jueves 14:30–16:30 hora España) + post en LinkedIn con el caso real de `.NET 8` / 6 stacks.
+  - Programar post en **LinkedIn** (martes 09:00–09:30 hora España) con `docs/assets/itv-vscode-demo.gif`.
+  - Lanzar **Show HN** (martes–jueves 14:30–16:30 hora España).
   - Seguimiento del PR `punkpeye/awesome-mcp-servers#21012` y respuesta editorial de `console.dev`.
 
 ## Historial de Sesiones
@@ -48,3 +48,4 @@
 - **2026-11-23 (Sesión 2):** Implementación de 7 estaciones, Checklist OWASP/RGPD (`ADR-002`), Estación 7 Sonar/Sentry/GitHub (`ADR-003`), Dashboard dark mode WCAG 2.1 AA, Playwright E2E, selector de carpetas multiplataforma y publicación en GitHub.
 - **2026-11-23 / 2026-11-24 (Sesión 3):** Servidor MCP Stdio + **MCP App interactiva embebida** (`ui://itv-calidad/app.html`), CI GitHub Actions en verde, README bilingüe (`README.md` español neutro + `README.en.md` inglés) con GIFs de Extensión y MCP App, About + 17 topics en GitHub, **Extensión VS Code Marketplace publicada (`20luisma.itv-calidad-vscode` v1.3.0)** con panel **⚙ Integraciones** (`SecretStorage`), **`InspectionScope`** (`full` / `partial` / `diagnostic-only`) + 3 tests nuevos (**84.9% cobertura · 7/7 APTO · 0 CVEs**), `AGENTS.md` sincronizado y **`SECURITY.md`** bilingüe.
 - **2026-11-27 (Sesión 4):** Publicación en **Open VSX Registry** (`v1.3.0`, fix `zip -qrX` y verificación namespace `20luisma`), activación de hook portable `.githooks/pre-push` (`605d6a1`), cumplimiento especificación MCP + **M8ven Trust Index** (`annotations` booleanas en las 3 herramientas en `src/interfaces/mcp/server.ts`, tests de contrato en `tests/mcp-handlers.test.ts`, timeout SSE 20s en `tests/http-server.test.ts` → **39/39 tests · 84.54% cobertura**), claim + badge verificado M8ven (`9f653ea`), perfil GitHub `20Luisma` actualizado y publicación en vivo en el **Discord oficial de Model Context Protocol** (`#showcase`).
+- **2026-11-28 (Sesión 5):** Lanzamientos `v1.4.0` → `v1.6.2` (npm, VS Code Marketplace, Open VSX, GitHub Actions Marketplace, Glama TDQS A, M8ven B, PR `awesome-mcp-servers#21012`, `console.dev`), 6 stacks nativos (`.NET/C#`, Go, Flutter/Dart + Node/TS, PHP, Python), PRs `#5`–`#9` y `#12`–`#13` cerrando todos los issues (`#1`–`#4`, `#10`–`#11`), README ES/EN simplificado con gancho `npx` y perfil `20Luisma/20Luisma` con cabecera SVG animada propio modo claro/oscuro.
