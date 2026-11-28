@@ -1,3 +1,5 @@
+import { access } from 'node:fs/promises';
+import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
@@ -191,6 +193,38 @@ export class SecurityCvesStation implements StationRunner {
             howToFix: 'Actualiza los módulos vulnerables con `go get -u` y `go mod tidy`.'
           });
         }
+      }
+    }
+
+    if (stack.hasFlutterProject) {
+      let hasPubspecLock = false;
+      try {
+        await access(path.join(repoPath, 'pubspec.lock'));
+        hasPubspecLock = true;
+      } catch {
+        hasPubspecLock = false;
+      }
+
+      if (hasPubspecLock) {
+        commands.push('pub (pubspec.yaml + pubspec.lock)');
+        outputs.push('Gestor pub detectado con pubspec.lock versionado.');
+        if (dependencyAuditStatus !== 'fail') {
+          dependencyAuditStatus = 'pass';
+          dependencyAuditDetail = 'Gestor pub detectado (pubspec.yaml + pubspec.lock).';
+        }
+      } else {
+        commands.push('pub (pubspec.yaml sin pubspec.lock)');
+        outputs.push('Gestor pub detectado, pero falta pubspec.lock versionado.');
+        if (dependencyAuditStatus === 'skipped') {
+          dependencyAuditDetail = 'Gestor pub detectado (pubspec.yaml), pero falta pubspec.lock versionado.';
+        }
+        findings.push({
+          severity: 'warning',
+          title: 'Falta pubspec.lock en proyecto Flutter/Dart',
+          reason:
+            'Sin `pubspec.lock` versionado las compilaciones no son reproducibles y dificulta auditar versiones exactas de dependencias.',
+          howToFix: 'Ejecuta `flutter pub get` (o `dart pub get`) y versiona `pubspec.lock` en Git.'
+        });
       }
     }
 

@@ -97,14 +97,22 @@ export async function buildSecurityChecklist(
   });
 
   // 4. Dependencias auditadas y lockfile reproducible
-  const [hasNpmLock, hasComposerLock, hasPoetryLock, hasPnpmLock, hasYarnLock] = await Promise.all([
-    exists(path.join(input.repoPath, 'package-lock.json')),
-    exists(path.join(input.repoPath, 'composer.lock')),
-    exists(path.join(input.repoPath, 'poetry.lock')),
-    exists(path.join(input.repoPath, 'pnpm-lock.yaml')),
-    exists(path.join(input.repoPath, 'yarn.lock'))
-  ]);
-  const hasLockfile = hasNpmLock || hasComposerLock || hasPoetryLock || hasPnpmLock || hasYarnLock;
+  const lockfileCandidates = [
+    'package-lock.json',
+    'composer.lock',
+    'poetry.lock',
+    'pnpm-lock.yaml',
+    'yarn.lock',
+    'pubspec.lock'
+  ] as const;
+  const lockfileChecks = await Promise.all(
+    lockfileCandidates.map(async (name) => ({
+      name,
+      present: await exists(path.join(input.repoPath, name))
+    }))
+  );
+  const detectedLockfiles = lockfileChecks.filter((entry) => entry.present).map((entry) => entry.name);
+  const hasLockfile = detectedLockfiles.length > 0;
 
   const depsStatus =
     input.dependencyAuditStatus === 'fail'
@@ -119,8 +127,9 @@ export async function buildSecurityChecklist(
     title: 'Auditoría de dependencias (CVEs) y lockfile versionado',
     standardRef: 'OWASP Top 10 A06 / ASVS V14.2',
     status: depsStatus,
-    detail: `${input.dependencyAuditDetail} ${hasLockfile ? 'Lockfile presente.' : 'Sin lockfile detectado.'}`,
-    recommendation: 'Mantené `package-lock.json`/`composer.lock` en Git y ejecutá auditoría en 0 CVEs antes de cada deploy.'
+    detail: `${input.dependencyAuditDetail} ${hasLockfile ? `Lockfile presente (${detectedLockfiles.join(', ')}).` : 'Sin lockfile detectado.'}`,
+    recommendation:
+      'Mantén `package-lock.json`/`composer.lock`/`pubspec.lock` en Git y ejecuta auditoría en 0 CVEs antes de cada deploy.'
   });
 
   // 5. Escaneo de patrones peligrosos de ejecución / inyección + cabeceras HTTP
