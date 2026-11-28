@@ -1,9 +1,11 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { detectRepoStack } from '../src/application/DetectRepoStack.js';
 import type { CommandExecutor, CommandResult, StationContext } from '../src/domain/types.js';
+import { AccessibilityUiStation } from '../src/infrastructure/stations/AccessibilityUiStation.js';
+import { E2eBrowserStation } from '../src/infrastructure/stations/E2eBrowserStation.js';
 import { SecurityCvesStation } from '../src/infrastructure/stations/SecurityCvesStation.js';
 import { StaticTypesStation } from '../src/infrastructure/stations/StaticTypesStation.js';
 import { SyntaxConfigStation } from '../src/infrastructure/stations/SyntaxConfigStation.js';
@@ -146,5 +148,91 @@ describe('Soporte nativo Flutter/Dart y Go (#3)', () => {
     expect(s3.metrics?.coverage).toBe('86.4%');
     expect(s4.status).toBe('fail');
     expect(extractCoveragePercent('coverage: 91.2% of statements')).toBe(91.2);
+  });
+
+  it('Estación 5 contextualiza Flutter móvil recomendando integration_test en lugar de Playwright (#11)', async () => {
+    const dir = await makeTempDir('itv-flutter-e2e-');
+    await writeFile(
+      path.join(dir, 'pubspec.yaml'),
+      'name: gastos_naia\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      'utf8'
+    );
+
+    const stack = await detectRepoStack(dir);
+    const executor = makeFakeExecutor(() => ({ exitCode: 0 }));
+    const ctx: StationContext = { repoPath: dir, stack, executor, minCoverage: 75, commandTimeoutMs: 5000 };
+
+    const s5 = await new E2eBrowserStation().run(ctx);
+    expect(s5.status).toBe('skipped');
+    expect(s5.summary).toContain('Flutter');
+    expect(s5.findings[0]?.title).toContain('integration_test');
+    expect(s5.findings[0]?.howToFix).toContain('flutter test integration_test');
+  });
+
+  it('Estación 6 audita accesibilidad estática en widgets Dart de lib/ (IconButton, Image, GestureDetector) (#11)', async () => {
+    const dir = await makeTempDir('itv-flutter-a11y-');
+    await writeFile(
+      path.join(dir, 'pubspec.yaml'),
+      'name: gastos_naia\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      'utf8'
+    );
+    await mkdir(path.join(dir, 'lib'), { recursive: true });
+    await writeFile(
+      path.join(dir, 'lib', 'home_screen.dart'),
+      [
+        'import "package:flutter/material.dart";',
+        'Widget buildHome() {',
+        '  return Column(children: [',
+        '    IconButton(icon: Icon(Icons.add), onPressed: () {}),',
+        '    Image.asset("assets/logo.png"),',
+        '    GestureDetector(onTap: () {}, child: Text("Pagar")),',
+        '  ]);',
+        '}'
+      ].join('\n'),
+      'utf8'
+    );
+
+    const stack = await detectRepoStack(dir);
+    const executor = makeFakeExecutor(() => ({ exitCode: 0 }));
+    const ctx: StationContext = { repoPath: dir, stack, executor, minCoverage: 75, commandTimeoutMs: 5000 };
+
+    const s6 = await new AccessibilityUiStation().run(ctx);
+    expect(s6.status).toBe('warn');
+    expect(s6.command).toContain('Flutter a11y');
+    expect(s6.findings.some((f) => f.title.includes('IconButton'))).toBe(true);
+    expect(s6.findings.some((f) => f.title.includes('Image'))).toBe(true);
+    expect(s6.findings.some((f) => f.title.includes('Semantics'))).toBe(true);
+  });
+
+  it('Estación 6 pasa en verde cuando los widgets Flutter de lib/ incluyen tooltip, semanticLabel y Semantics (#11)', async () => {
+    const dir = await makeTempDir('itv-flutter-a11y-ok-');
+    await writeFile(
+      path.join(dir, 'pubspec.yaml'),
+      'name: gastos_naia\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      'utf8'
+    );
+    await mkdir(path.join(dir, 'lib'), { recursive: true });
+    await writeFile(
+      path.join(dir, 'lib', 'clean_screen.dart'),
+      [
+        'import "package:flutter/material.dart";',
+        'Widget buildClean() {',
+        '  return Column(children: [',
+        '    IconButton(icon: Icon(Icons.add), tooltip: "Añadir gasto", onPressed: () {}),',
+        '    Image.asset("assets/logo.png", semanticLabel: "Logo de la app"),',
+        '    Semantics(button: true, label: "Pagar", child: GestureDetector(onTap: () {}, child: Text("Pagar"))),',
+        '  ]);',
+        '}'
+      ].join('\n'),
+      'utf8'
+    );
+
+    const stack = await detectRepoStack(dir);
+    const executor = makeFakeExecutor(() => ({ exitCode: 0 }));
+    const ctx: StationContext = { repoPath: dir, stack, executor, minCoverage: 75, commandTimeoutMs: 5000 };
+
+    const s6 = await new AccessibilityUiStation().run(ctx);
+    expect(s6.status).toBe('pass');
+    expect(s6.findings).toHaveLength(0);
   });
 });

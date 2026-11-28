@@ -22,6 +22,29 @@ export class E2eBrowserStation implements StationRunner {
     const { stack, repoPath, executor, commandTimeoutMs, signal } = context;
 
     if (!stack.hasPlaywright) {
+      if (stack.primaryStack === 'flutter') {
+        return createStationResult({
+          metadata: this.metadata,
+          command: 'Sin suite integration_test / Playwright detectada',
+          status: 'skipped',
+          durationMs: Date.now() - startedAt,
+          summary:
+            'Proyecto Flutter móvil sin pruebas E2E configuradas (Playwright no aplica a apps móviles nativas).',
+          rawOutput:
+            'Playwright aplica a aplicaciones web; en aplicaciones móviles Flutter nativas se recomienda usar el paquete oficial `integration_test`. Omitido limpiamente sin falso verde.',
+          findings: [
+            {
+              severity: 'info',
+              title: 'Opcional: sumar pruebas E2E móviles con Flutter integration_test',
+              reason:
+                'Playwright no aplica a apps móviles nativas (Android/iOS). En Flutter el estándar oficial para validar flujos completos en emulador o dispositivo es `integration_test`.',
+              howToFix:
+                'Añade `integration_test` en `dev_dependencies` de `pubspec.yaml`, crea `integration_test/app_test.dart` y ejecútalo con `flutter test integration_test`.'
+            }
+          ]
+        });
+      }
+
       return createStationResult({
         metadata: this.metadata,
         command: 'Sin suite Playwright detectada',
@@ -35,7 +58,7 @@ export class E2eBrowserStation implements StationRunner {
             severity: 'info',
             title: 'Opcional: sumar pruebas E2E con Playwright',
             reason: 'Las pruebas E2E validan flujos reales de usuario (login, formularios, 404, rate-limit) en un navegador real.',
-            howToFix: 'Si el proyecto tiene interfaz web, instalá Playwright con `npm init playwright@latest` y agregá un script `test:e2e`.'
+            howToFix: 'Si el proyecto tiene interfaz web, instala Playwright con `npm init playwright@latest` y agrega un script `test:e2e`.'
           }
         ]
       });
