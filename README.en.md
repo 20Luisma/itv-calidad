@@ -35,6 +35,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 | **Block bad `git push` automatically** | **Portable `pre-push` hook (0 tokens)** | `npx -y itv-calidad --init-hook` |
 | **Post sticky reports on Pull Requests** | **Official GitHub Action** | `uses: 20Luisma/itv-calidad@v1.7.0` |
 | **Run isolated in a read-only container (`:ro`)** | **Docker Image (GHCR)** | `docker run --rm -v "$PWD":/repo:ro ghcr.io/20luisma/itv-calidad /repo --fast --lang en` |
+| **Install as an Agent Skill (Claude · Codex · Gemini)** | **Agent Skill (`SKILL.md`)** | `npx skills add 20Luisma/itv-calidad` |
 
 ---
 

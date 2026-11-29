@@ -35,6 +35,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 | **Frenar cada `git push` automáticamente** | **Hook `pre-push` (0 tokens)** | `npx -y itv-calidad --init-hook` |
 | **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.7.0` |
 | **Auditar en contenedor aislado (`:ro`)** | **Imagen Docker (GHCR)** | `docker run --rm -v "$PWD":/repo:ro ghcr.io/20luisma/itv-calidad /repo --fast` |
+| **Instalar como Agent Skill (Claude · Codex · Gemini)** | **Agent Skill (`SKILL.md`)** | `npx skills add 20Luisma/itv-calidad` |
 
 ---
 
