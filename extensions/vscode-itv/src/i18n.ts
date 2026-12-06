@@ -17,6 +17,8 @@ export interface UiStrings {
   readonly stopBtn: string;
   readonly exportBtn: string;
   readonly integrationsBtn: string;
+  readonly complianceEuLabel: string;
+  readonly complianceEuHint: string;
   readonly integrationsHint: string;
   readonly githubTokenLabel: string;
   readonly saveEncryptedBtn: string;
@@ -62,6 +64,8 @@ const STRINGS: Record<UiLocale, UiStrings> = {
     stopBtn: 'Stop',
     exportBtn: 'Export .md',
     integrationsBtn: '⚙ Integrations',
+    complianceEuLabel: 'EU Compliance (GDPR · AI Act · LSSI)',
+    complianceEuHint: 'Optional orientative warnings (off by default)',
     integrationsHint: 'Tokens are stored in your OS encrypted keychain (SecretStorage). Optional.',
     githubTokenLabel: 'GITHUB_TOKEN (optional)',
     saveEncryptedBtn: 'Save encrypted',
@@ -124,6 +128,8 @@ const STRINGS: Record<UiLocale, UiStrings> = {
     stopBtn: 'Detener',
     exportBtn: 'Exportar .md',
     integrationsBtn: '⚙ Integraciones',
+    complianceEuLabel: 'Compliance UE (RGPD · AI Act · LSSI)',
+    complianceEuHint: 'Avisos orientativos opcionales (apagado por defecto)',
     integrationsHint: 'Tokens guardados en el almacén cifrado de tu sistema operativo (SecretStorage). Opcional.',
     githubTokenLabel: 'GITHUB_TOKEN (opcional)',
     saveEncryptedBtn: 'Guardar cifrado',

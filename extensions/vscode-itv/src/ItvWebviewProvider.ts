@@ -6,7 +6,7 @@ import { getUiStrings, localizedStationName, type UiStrings } from './i18n.js';
 import type { ExtensionIntegrationsStatus, ExtensionIntegrationsUpdate } from './IntegrationsStore.js';
 
 export interface CockpitCallbacks {
-  onRun: () => void;
+  onRun: (options?: { complianceEu?: boolean }) => void;
   onStop: () => void;
   onExport: () => void;
   onRequestIntegrations: () => void;
@@ -28,8 +28,12 @@ export class ItvWebviewProvider implements vscode.WebviewViewProvider {
     webviewView.webview.html = this.buildHtml();
 
     webviewView.webview.onDidReceiveMessage((raw) => {
-      const msg = raw as { type?: string; payload?: ExtensionIntegrationsUpdate } | null;
-      if (msg?.type === 'run') this.callbacks.onRun();
+      const msg = raw as {
+        type?: string;
+        complianceEu?: boolean;
+        payload?: ExtensionIntegrationsUpdate;
+      } | null;
+      if (msg?.type === 'run') this.callbacks.onRun({ complianceEu: Boolean(msg.complianceEu) });
       else if (msg?.type === 'stop') this.callbacks.onStop();
       else if (msg?.type === 'export') this.callbacks.onExport();
       else if (msg?.type === 'getIntegrations') this.callbacks.onRequestIntegrations();
@@ -169,6 +173,10 @@ export class ItvWebviewProvider implements vscode.WebviewViewProvider {
     .sec-title { font-weight:700; font-size:11px; color:var(--blue); margin:8px 0 4px; display:flex; justify-content:space-between; }
     .pill-ok { color:var(--green); font-size:10px; }
     .save-msg { color:var(--green); font-size:11px; margin-top:6px; }
+    .opt-toggle { display:flex; align-items:flex-start; gap:7px; background:var(--card); border:1px solid var(--border); border-radius:7px; padding:7px 8px; margin-bottom:8px; cursor:pointer; }
+    .opt-toggle input { margin:2px 0 0; accent-color:var(--blue); cursor:pointer; }
+    .opt-toggle strong { display:block; font-size:11px; font-weight:600; color:var(--text); }
+    .opt-toggle span { display:block; font-size:10px; color:var(--muted); margin-top:1px; }
     [hidden] { display:none !important; }
   </style>
 </head>
@@ -194,6 +202,14 @@ export class ItvWebviewProvider implements vscode.WebviewViewProvider {
     <button id="btn-export" type="button" disabled>${t.exportBtn}</button>
   </div>
   <button id="btn-integrations" class="full" type="button">${t.integrationsBtn} (0)</button>
+
+  <label class="opt-toggle" for="chk-compliance-eu">
+    <input id="chk-compliance-eu" type="checkbox" />
+    <div>
+      <strong>${t.complianceEuLabel}</strong>
+      <span>${t.complianceEuHint}</span>
+    </div>
+  </label>
 
   <form id="int-panel" class="card" hidden>
     <p class="sub">${t.integrationsHint}</p>
@@ -243,7 +259,18 @@ export class ItvWebviewProvider implements vscode.WebviewViewProvider {
     }
     renderTrack();
 
-    $('btn-run').addEventListener('click', () => vscode.postMessage({ type: 'run' }));
+    const savedState = vscode.getState() || {};
+    const chkEu = $('chk-compliance-eu');
+    if (chkEu) {
+      chkEu.checked = Boolean(savedState.complianceEu);
+      chkEu.addEventListener('change', () => {
+        vscode.setState({ ...savedState, complianceEu: chkEu.checked });
+      });
+    }
+
+    $('btn-run').addEventListener('click', () =>
+      vscode.postMessage({ type: 'run', complianceEu: Boolean(chkEu && chkEu.checked) })
+    );
     $('btn-stop').addEventListener('click', () => vscode.postMessage({ type: 'stop' }));
     $('btn-export').addEventListener('click', () => vscode.postMessage({ type: 'export' }));
     $('btn-integrations').addEventListener('click', () => {
