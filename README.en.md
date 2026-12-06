@@ -47,7 +47,8 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 - **Blocks `git push` (`exit code != 0`)** whenever any mandatory station fails (syntax, static types, tests/coverage, CVEs/secrets, E2E, or critical accessibility).
 - **Honestly marks inapplicable stations as `OMITIDA` (Skipped)** (e.g., if Playwright is not installed), explaining how to add them if you want.
 - **Reports diagnostic scope & confidence (`Full inspection`, `Partial inspection`, or `Static diagnostic only`):** never confuses *"0 failures in partial checks"* with *"production-ready"*, explicitly listing missing critical layers (types, tests, or E2E).
-- **Generates a Security Due-Diligence Checklist** (based on OWASP ASVS Level 1 and GDPR Art. 32 technical controls) with timestamped **Markdown (`.md`) and JSON (`.json`) evidence export**.
+- **Generates a Security Due-Diligence Checklist** (based on OWASP ASVS Level 1 and GDPR Art. 32 technical controls) with timestamped **Markdown (`.md`), JSON (`.json`), and SARIF 2.1.0 (`.sarif`) evidence export**.
+- **Optional EU Technical Compliance Profile (`--compliance eu`, off by default):** available across CLI, `itv.config.json`, GitHub Action, and via a synced checkbox in the **VS Code Extension, MCP App, and Local Web Dashboard**; adds non-blocking orientative warnings (`warn`) for third-party trackers without CMP (**GDPR / ePrivacy**), PII forms without privacy notice (**GDPR**), AI SDKs in web UIs without transparency notice (**EU AI Act**), and payment gateways without legal links (**LSSI-CE**), pairing **EAA** with Station 6 (WCAG 2.1 AA).
 - **Embedded interactive cockpit inside your IDE (MCP App & VS Code Extension):** dark-mode traffic light, animated station scan, jump-to-file/line findings tree, encrypted `SecretStorage` integrations panel, and one-click *"Fix with agent"* prompt.
 
 ### What it does NOT do (full transparency)
@@ -155,7 +156,7 @@ Before any `git push` to `main`, stable tag creation, or production deployment:
 ### 3. Exposed MCP Tools
 | Tool | Description |
 |---|---|
-| `run_itv` | Runs all 7 stations on `repoPath`, renders the embedded MCP App cockpit (`ui://itv-calidad/app.html`), and returns structured JSON or Markdown (`minCoverage` and `targetUrl` optional). |
+| `run_itv` | Runs all 7 stations on `repoPath`, renders the embedded MCP App cockpit (`ui://itv-calidad/app.html`) with an optional **EU Compliance** toggle, and returns structured JSON or Markdown (`minCoverage`, `targetUrl`, and `compliance: ["eu"]` optional). |
 | `get_security_checklist` | Runs Station 4 and returns the OWASP ASVS Level 1 / GDPR Art. 32 due-diligence checklist. |
 | `list_itv_stations` | Lists all 7 stations and their technical scope without executing commands. |
 

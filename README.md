@@ -47,7 +47,8 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 - **Bloquea el push (`exit code != 0`)** si falla cualquier estación obligatoria (sintaxis, tipos, tests/cobertura, CVEs/secretos, E2E o accesibilidad crítica).
 - **Omite con honestidad (`OMITIDA`)** las estaciones que no aplican al stack del proyecto (por ejemplo, si no tiene Playwright), explicándote cómo agregarlas si quieres.
 - **Mide el alcance y confianza del diagnóstico (`Inspección completa`, `Inspección parcial` o `Solo diagnóstico estático`):** nunca confunde *"0 fallos en lo poco que se pudo medir"* con *"listo para producción"*, avisando explícitamente qué capas críticas faltan (tipos, tests o E2E).
-- **Genera un Checklist de Tranquilidad / Diligencia Debida en Seguridad** (basado en OWASP ASVS Nivel 1 y medidas técnicas del Art. 32 RGPD) y te permite **exportar la evidencia fechada en Markdown (`.md`) o JSON (`.json`)**.
+- **Genera un Checklist de Tranquilidad / Diligencia Debida en Seguridad** (basado en OWASP ASVS Nivel 1 y medidas técnicas del Art. 32 RGPD) y te permite **exportar la evidencia fechada en Markdown (`.md`), JSON (`.json`) o SARIF 2.1.0 (`.sarif`)**.
+- **Perfil opcional de Compliance Técnico UE (`--compliance eu`, apagado por defecto):** disponible en CLI, `itv.config.json`, GitHub Action y mediante checkbox en la **Extensión VS Code, MCP App y Dashboard Web**; añade avisos orientativos (`warn`, nunca bloqueantes) para trackers sin CMP (**RGPD / ePrivacy**), formularios con datos personales sin privacidad (**RGPD**), integraciones de IA en vistas web sin aviso de transparencia (**EU AI Act**) y pasarelas de pago sin aviso legal (**LSSI-CE**), enlazando **EAA** con la Estación 6 (WCAG 2.1 AA).
 - **Cabina visual embebida en tu IDE (MCP App):** al ejecutar `run_itv` en Antigravity, se renderiza directo en el chat (y en el panel lateral **`+`**) una cabina dark interactiva con semáforo LED, escaneo animado, detalle por estación, re-escaneo en 1 clic y botón **"Arreglar con agente"**.
 
 ### Lo que NO hace (transparencia ante todo)
@@ -155,7 +156,7 @@ Antes de cualquier `git push` a `main`, creación de tag estable o despliegue a 
 ### 3. Herramientas MCP expuestas
 | Herramienta | Qué hace |
 |---|---|
-| `run_itv` | Ejecuta las 7 estaciones sobre `repoPath`, renderiza la **cabina visual interactiva** en Antigravity (`ui://itv-calidad/app.html`) y devuelve el reporte estructurado (`json` o `markdown`, con `minCoverage` y `targetUrl` opcionales). |
+| `run_itv` | Ejecuta las 7 estaciones sobre `repoPath`, renderiza la **cabina visual interactiva** en Antigravity (`ui://itv-calidad/app.html`) con toggle opcional **Compliance UE** y devuelve el reporte estructurado (`json` o `markdown`, con `minCoverage`, `targetUrl` y `compliance: ["eu"]` opcionales). |
 | `get_security_checklist` | Ejecuta la Estación 4 y devuelve el Checklist OWASP ASVS Nivel 1 / RGPD Art. 32. |
 | `list_itv_stations` | Lista las 7 estaciones y su guía técnica sin ejecutar comandos. |
 
