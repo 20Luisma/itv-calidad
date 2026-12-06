@@ -18,6 +18,6 @@ export default defineConfig({
     command: 'npm run start',
     url: 'http://127.0.0.1:4173/api/health',
     reuseExistingServer: true,
-    timeout: 15_000
+    timeout: 45_000
   }
 });
