@@ -219,9 +219,8 @@ function startInspection(repoPath, slowMotionMs, minCoverage, targetUrl) {
     slowMotionMs: String(slowMotionMs),
     minCoverage: String(minCoverage)
   });
-  if (targetUrl) {
-    params.set('targetUrl', targetUrl);
-  }
+  if (targetUrl) params.set('targetUrl', targetUrl);
+  if (document.getElementById('compliance-eu')?.checked) params.set('compliance', 'eu');
 
   const source = new EventSource(`/api/inspect/stream?${params.toString()}`);
   activeSource = source;
