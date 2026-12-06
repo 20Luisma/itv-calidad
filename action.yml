@@ -31,6 +31,10 @@ inputs:
     description: 'Optional output path for SARIF 2.1.0 report (GitHub Code Scanning)'
     required: false
     default: ''
+  compliance:
+    description: 'Optional technical compliance profile (e.g. "eu" for GDPR, EU AI Act, LSSI-CE & EAA)'
+    required: false
+    default: ''
   github-token:
     description: 'GitHub token used to post sticky PR comments'
     required: false
@@ -58,13 +62,18 @@ runs:
         INPUT_MIN_COVERAGE: ${{ inputs.min-coverage }}
         INPUT_LANG: ${{ inputs.lang }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_COMPLIANCE: ${{ inputs.compliance }}
       run: |
         REPORT_FILE="${RUNNER_TEMP:-/tmp}/itv-report.md"
+        COMPLIANCE_ARGS=()
+        if [ -n "$INPUT_COMPLIANCE" ]; then
+          COMPLIANCE_ARGS+=(--compliance "$INPUT_COMPLIANCE")
+        fi
         set +e
-        npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" --markdown > "$REPORT_FILE"
+        npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" "${COMPLIANCE_ARGS[@]}" --markdown > "$REPORT_FILE"
         EXIT_CODE=$?
         if [ -n "$INPUT_SARIF_FILE" ]; then
-          npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" --sarif > "$INPUT_SARIF_FILE"
+          npx -y itv-calidad "$INPUT_REPO_PATH" --fast --min-coverage "$INPUT_MIN_COVERAGE" --lang "$INPUT_LANG" "${COMPLIANCE_ARGS[@]}" --sarif > "$INPUT_SARIF_FILE"
           echo "sarif_path=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
         fi
         set -e

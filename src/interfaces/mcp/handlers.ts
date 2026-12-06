@@ -1,7 +1,7 @@
 import { exportReportAsMarkdown } from '../../application/ExportReportMarkdown.js';
 import { RunItvInspection } from '../../application/RunItvInspection.js';
 import { getCoreLabels, resolveLang, type SupportedLang } from '../../domain/i18n.js';
-import type { InspectionReport } from '../../domain/types.js';
+import type { ComplianceProfile, InspectionReport } from '../../domain/types.js';
 import { loadLocalEnv } from '../../infrastructure/config/loadDotEnv.js';
 import { SafeCommandExecutor } from '../../infrastructure/exec/SafeCommandExecutor.js';
 import { createDefaultStations } from '../../infrastructure/stations/index.js';
@@ -12,6 +12,7 @@ export interface RunItvInput {
   targetUrl?: string | undefined;
   format?: 'json' | 'markdown' | undefined;
   lang?: SupportedLang | undefined;
+  compliance?: readonly ComplianceProfile[] | undefined;
 }
 
 export interface McpToolResponse {
@@ -27,6 +28,7 @@ export type InspectionRunner = {
     slowMotionMs?: number;
     minCoverage?: number;
     targetUrl?: string;
+    compliance?: readonly ComplianceProfile[];
   }) => Promise<InspectionReport>;
 };
 
@@ -78,7 +80,8 @@ export async function handleRunItv(
       repoPath: trimmedPath,
       slowMotionMs: 0,
       minCoverage: input.minCoverage ?? 75,
-      ...(input.targetUrl ? { targetUrl: input.targetUrl } : {})
+      ...(input.targetUrl ? { targetUrl: input.targetUrl } : {}),
+      ...(input.compliance && input.compliance.length > 0 ? { compliance: input.compliance } : {})
     });
 
     const structuredPayload = {

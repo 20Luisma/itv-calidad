@@ -4,6 +4,12 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-06
+
+### Added
+- **Opt-In EU Technical Compliance Profile (`--compliance eu`):** Disabled by default (zero noise for projects outside the EU). Activatable via CLI (`--compliance eu`), `itv.config.json` (`"compliance": ["eu"]`), MCP (`run_itv`), Web SSE (`/api/inspect/stream?compliance=eu`), and GitHub Action (`compliance: 'eu'`).
+- **`EuComplianceScanner.ts` (read-only, orientative `warn` only):** Static code checks for GDPR/ePrivacy third-party trackers without CMP, GDPR PII forms without privacy/consent notice, EU AI Act transparency notices when AI SDKs are used in web UIs, and LSSI-CE legal links alongside payment gateways (plus EAA via Station 6 WCAG 2.1 AA) (#27).
+
 ## [1.7.0] - 2026-11-28
 
 ### Added

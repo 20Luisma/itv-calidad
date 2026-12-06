@@ -29,7 +29,7 @@ async function loadMcpAppHtml(): Promise<string> {
 
 const server = new McpServer({
   name: 'itv-calidad',
-  version: '1.6.0'
+  version: '1.8.0'
 });
 
 server.registerResource(
@@ -92,7 +92,11 @@ server.registerTool(
         .describe('Umbral mínimo de cobertura en % (por defecto 75)'),
       targetUrl: z.string().url().optional().describe('URL local opcional para auditoría WCAG en vivo'),
       format: z.enum(['json', 'markdown']).optional().describe('Formato de salida: json (default) o markdown'),
-      lang: z.enum(['es', 'en']).optional().describe('Idioma de salida para reportes y mensajes: es (default) o en')
+      lang: z.enum(['es', 'en']).optional().describe('Idioma de salida para reportes y mensajes: es (default) o en'),
+      compliance: z
+        .array(z.enum(['eu']))
+        .optional()
+        .describe('Perfiles opcionales de compliance técnico (ej. ["eu"] para RGPD, EU AI Act, LSSI-CE y EAA)')
     },
     annotations: {
       readOnlyHint: true,

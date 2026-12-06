@@ -2,9 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import type { SupportedLang } from '../../domain/i18n.js';
-import type { StationId } from '../../domain/types.js';
+import type { ComplianceProfile, StationId } from '../../domain/types.js';
 
 const VALID_STATION_IDS = new Set<StationId>(Object.keys(STATION_CATALOG) as StationId[]);
+const VALID_COMPLIANCE_PROFILES = new Set<ComplianceProfile>(['eu']);
 
 export interface RepoItvConfig {
   readonly minCoverage?: number;
@@ -12,6 +13,7 @@ export interface RepoItvConfig {
   readonly targetUrl?: string;
   readonly lang?: SupportedLang;
   readonly skipStations?: readonly StationId[];
+  readonly compliance?: readonly ComplianceProfile[];
 }
 
 export interface LoadedRepoItvConfig {
@@ -32,6 +34,7 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     targetUrl?: string;
     lang?: SupportedLang;
     skipStations?: StationId[];
+    compliance?: ComplianceProfile[];
   } = {};
 
   if (
@@ -66,6 +69,16 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     );
     if (valid.length > 0) {
       out.skipStations = [...new Set(valid)];
+    }
+  }
+
+  if (Array.isArray(obj.compliance)) {
+    const validProfiles = obj.compliance
+      .filter((p): p is string => typeof p === 'string')
+      .map((p) => p.trim().toLowerCase())
+      .filter((p): p is ComplianceProfile => VALID_COMPLIANCE_PROFILES.has(p as ComplianceProfile));
+    if (validProfiles.length > 0) {
+      out.compliance = [...new Set(validProfiles)];
     }
   }
 

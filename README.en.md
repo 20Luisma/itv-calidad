@@ -90,7 +90,7 @@ npx -y itv-calidad --mcp
 
 **In GitHub Actions (automated sticky PR summary comment):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.7.0
+- uses: 20Luisma/itv-calidad@v1.8.0
   with:
     min-coverage: '75'
     lang: 'en'
@@ -178,6 +178,10 @@ npm run itv -- /path/to/your/project --fast
 npm run itv -- /path/to/your/project --min-coverage 80 --url http://127.0.0.1:3000
 npm run itv -- /path/to/your/project --markdown > itv-evidence.md
 npm run itv -- /path/to/your/project --json > itv-evidence.json
+npm run itv -- /path/to/your/project --sarif > itv-evidence.sarif
+
+# (Optional) Enable opt-in EU technical compliance profile (GDPR · EU AI Act · LSSI-CE · EAA) — off by default
+npm run itv -- /path/to/your/project --fast --compliance eu
 ```
 
 **CLI exit codes:**
