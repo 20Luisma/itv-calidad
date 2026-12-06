@@ -17,6 +17,7 @@ const pillStack = document.getElementById('pill-stack')!;
 const trafficEl = document.getElementById('traffic')!;
 const launcherForm = document.getElementById('launcher-form') as HTMLFormElement;
 const repoInput = document.getElementById('repo-input') as HTMLInputElement;
+const complianceEuInput = document.getElementById('compliance-eu-input') as HTMLInputElement | null;
 const runBtn = document.getElementById('btn-run') as HTMLButtonElement;
 const errorBox = document.getElementById('error-box')!;
 const statusLine = document.getElementById('status-line')!;
@@ -239,7 +240,11 @@ launcherForm.addEventListener('submit', async (event) => {
   }
   startScanningState(repoPath);
   try {
-    const result = await app.callServerTool({ name: 'run_itv', arguments: { repoPath } });
+    const toolArgs: Record<string, unknown> = { repoPath };
+    if (complianceEuInput?.checked) {
+      toolArgs.compliance = ['eu'];
+    }
+    const result = await app.callServerTool({ name: 'run_itv', arguments: toolArgs });
     if (result.isError) {
       resetButton('Pasar ITV');
       setTraffic('fail');

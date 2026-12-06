@@ -40,7 +40,7 @@ export function activate(context: vscode.ExtensionContext): void {
   statusBar.command = 'itvCalidad.runInspection';
   statusBar.show();
 
-  const runInspection = async (): Promise<void> => {
+  const runInspection = async (options?: { complianceEu?: boolean }): Promise<void> => {
     if (activeController) {
       void vscode.window.showWarningMessage(strings.alreadyRunningWarn);
       return;
@@ -66,6 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
           repoPath,
           slowMotionMs: 250,
           minCoverage: 75,
+          ...(options?.complianceEu ? { compliance: ['eu'] } : {}),
           signal: controller.signal
         },
         (event) => {
@@ -138,8 +139,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const webviewProvider = new ItvWebviewProvider(
     {
-      onRun: () => {
-        void runInspection();
+      onRun: (options) => {
+        void runInspection(options);
       },
       onStop: stopInspection,
       onExport: () => {
@@ -166,7 +167,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerWebviewViewProvider('itvCockpitView', webviewProvider, {
       webviewOptions: { retainContextWhenHidden: true }
     }),
-    vscode.commands.registerCommand('itvCalidad.runInspection', runInspection),
+    vscode.commands.registerCommand('itvCalidad.runInspection', () => runInspection()),
     vscode.commands.registerCommand('itvCalidad.stopInspection', stopInspection),
     vscode.commands.registerCommand('itvCalidad.exportMarkdown', exportMarkdown),
     vscode.commands.registerCommand('itvCalidad.openFinding', openFinding),
