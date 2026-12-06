@@ -1,4 +1,7 @@
 import { resolveLang, type SupportedLang } from '../../domain/i18n.js';
+import type { ComplianceProfile } from '../../domain/types.js';
+
+const VALID_COMPLIANCE_PROFILES = new Set<ComplianceProfile>(['eu']);
 
 export interface CliOptions {
   readonly repoPath: string;
@@ -11,6 +14,7 @@ export interface CliOptions {
   readonly force: boolean;
   readonly lang: SupportedLang;
   readonly targetUrl?: string;
+  readonly compliance?: readonly ComplianceProfile[];
 }
 
 export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): CliOptions {
@@ -24,6 +28,7 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
   let force = false;
   let lang: SupportedLang = 'es';
   let targetUrl: string | undefined;
+  let compliance: ComplianceProfile[] | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] ?? '';
@@ -52,6 +57,17 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
     } else if (arg === '--url' && argv[i + 1]) {
       targetUrl = argv[i + 1]?.trim();
       i += 1;
+    } else if (arg === '--compliance' && argv[i + 1]) {
+      const parsedProfiles = (argv[i + 1] ?? '')
+        .split(',')
+        .map((item) => item.trim().toLowerCase())
+        .filter((item): item is ComplianceProfile =>
+          VALID_COMPLIANCE_PROFILES.has(item as ComplianceProfile)
+        );
+      if (parsedProfiles.length > 0) {
+        compliance = [...new Set([...(compliance ?? []), ...parsedProfiles])];
+      }
+      i += 1;
     } else if (arg === '--delay' && argv[i + 1]) {
       const parsed = Number(argv[i + 1]);
       if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 10_000) {
@@ -79,6 +95,7 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
     initHook,
     force,
     lang,
-    ...(targetUrl ? { targetUrl } : {})
+    ...(targetUrl ? { targetUrl } : {}),
+    ...(compliance && compliance.length > 0 ? { compliance } : {})
   };
 }

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
+import { scanEuCompliance } from '../scanners/EuComplianceScanner.js';
 import { scanSecretsAndIps } from '../scanners/SecretAndIpScanner.js';
 import { buildSecurityChecklist } from '../scanners/SecurityChecklistScanner.js';
 
@@ -250,6 +251,16 @@ export class SecurityCvesStation implements StationRunner {
     outputs.push(
       `Checklist de Tranquilidad en Seguridad: ${checklist.automatedPassed}/${checklist.automatedTotal} controles automáticos en verde (${checklist.scorePercent}%).`
     );
+
+    // 4. Perfil opcional Compliance UE (--compliance eu / itv.config.json) — siempre orientativo (warn)
+    if (context.compliance?.includes('eu')) {
+      const euScan = await scanEuCompliance(repoPath);
+      commands.push(`compliance UE opt-in (${euScan.filesScanned} archivos)`);
+      findings.push(...euScan.findings);
+      outputs.push(
+        `${euScan.disclaimer} Hallazgos orientativos: ${euScan.findings.length}.`
+      );
+    }
 
     const status = hardFailed ? 'fail' : findings.length > 0 ? 'warn' : 'pass';
     const summary = hardFailed

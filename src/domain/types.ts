@@ -15,6 +15,8 @@ export type FindingSeverity = 'error' | 'warning' | 'info';
 
 export type InspectionVerdict = 'APTO' | 'APTO_CON_OBSERVACIONES' | 'DESFAVORABLE';
 
+export type ComplianceProfile = 'eu';
+
 export interface Finding {
   readonly severity: FindingSeverity;
   readonly title: string;
@@ -112,6 +114,7 @@ export interface InspectionOptions {
   readonly minCoverage?: number;
   readonly commandTimeoutMs?: number;
   readonly targetUrl?: string;
+  readonly compliance?: readonly ComplianceProfile[];
   readonly signal?: AbortSignal;
 }
 
@@ -212,6 +215,7 @@ export interface StationContext {
   readonly commandTimeoutMs: number;
   readonly executor: CommandExecutor;
   readonly targetUrl?: string;
+  readonly compliance?: readonly ComplianceProfile[];
   readonly signal?: AbortSignal;
 }
 

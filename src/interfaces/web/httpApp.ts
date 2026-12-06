@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { exportReportAsMarkdown } from '../../application/ExportReportMarkdown.js';
 import { RunItvInspection } from '../../application/RunItvInspection.js';
 import { ORDERED_STATION_IDS, STATION_CATALOG } from '../../domain/catalog.js';
-import type { CommandExecutor, InspectionReport, StationRunner } from '../../domain/types.js';
+import type {
+  CommandExecutor,
+  ComplianceProfile,
+  InspectionReport,
+  StationRunner
+} from '../../domain/types.js';
 import {
   getIntegrationsStatus,
   saveIntegrationsEnv,
@@ -132,6 +137,11 @@ export function createWebServer(deps: WebServerDependencies = {}): Server {
       if (req.method === 'GET' && pathname === '/api/inspect/stream') {
         const repoPath = (requestUrl.searchParams.get('repoPath') ?? defaultRepoPath).trim();
         const targetUrl = (requestUrl.searchParams.get('targetUrl') ?? '').trim();
+        const complianceRaw = (requestUrl.searchParams.get('compliance') ?? '').trim();
+        const compliance = complianceRaw
+          .split(',')
+          .map((item) => item.trim().toLowerCase())
+          .filter((item): item is ComplianceProfile => item === 'eu');
         const slowMotionParam = Number(requestUrl.searchParams.get('slowMotionMs') ?? '900');
         const minCoverageParam = Number(requestUrl.searchParams.get('minCoverage') ?? '75');
 
@@ -169,6 +179,7 @@ export function createWebServer(deps: WebServerDependencies = {}): Server {
               slowMotionMs,
               minCoverage,
               ...(targetUrl ? { targetUrl } : {}),
+              ...(compliance.length > 0 ? { compliance } : {}),
               signal: controller.signal
             },
             (event) => {

@@ -55,6 +55,7 @@ Opciones:
   --init-hook          Instala el hook portable .githooks/pre-push en el repositorio
   --force              Sobrescribe .githooks/pre-push si ya existe (junto con --init-hook)
   --lang <es|en>       Idioma de salida para CLI y Markdown (default: es)
+  --compliance <eu>    Perfil opcional de compliance técnico UE (RGPD · EU AI Act · LSSI · EAA)
   --help, -h           Muestra esta ayuda
 `);
 }
@@ -128,7 +129,8 @@ async function main(): Promise<void> {
         repoPath: options.repoPath,
         slowMotionMs: options.slowMotionMs,
         minCoverage: options.minCoverage,
-        ...(options.targetUrl ? { targetUrl: options.targetUrl } : {})
+        ...(options.targetUrl ? { targetUrl: options.targetUrl } : {}),
+        ...(options.compliance ? { compliance: options.compliance } : {})
       },
       onEvent
     );

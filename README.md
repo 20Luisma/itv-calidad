@@ -90,7 +90,7 @@ npx -y itv-calidad --mcp
 
 **En GitHub Actions (comentario automático en Pull Requests):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.7.0
+- uses: 20Luisma/itv-calidad@v1.8.0
   with:
     min-coverage: '75'
     lang: 'es'
@@ -191,6 +191,10 @@ npm run itv -- /ruta/a/tu/proyecto --min-coverage 80 --url http://127.0.0.1:3000
 # Exportar informe de evidencia directamente desde terminal
 npm run itv -- /ruta/a/tu/proyecto --markdown > itv-evidencia.md
 npm run itv -- /ruta/a/tu/proyecto --json > itv-evidencia.json
+npm run itv -- /ruta/a/tu/proyecto --sarif > itv-evidencia.sarif
+
+# (Opcional) Activar perfil técnico Compliance UE (RGPD · EU AI Act · LSSI-CE · EAA) — apagado por defecto
+npm run itv -- /ruta/a/tu/proyecto --fast --compliance eu
 ```
 
 **Códigos de salida del CLI:**

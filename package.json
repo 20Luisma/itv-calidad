@@ -1,6 +1,6 @@
 {
   "name": "itv-calidad",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "100% local, zero-account 7-station pre-push quality & security gate (MCP Server + MCP App + CLI + GitHub Action) for Node/TS, PHP, Python, .NET/C#, Go, and Flutter/Dart.",
   "type": "module",
   "license": "MIT",

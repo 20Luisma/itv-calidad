@@ -65,6 +65,10 @@ export class RunItvInspection {
       const commandTimeoutMs =
         options.commandTimeoutMs ?? repoConfig.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
       const effectiveTargetUrl = options.targetUrl ?? repoConfig.targetUrl;
+      const effectiveCompliance =
+        options.compliance && options.compliance.length > 0
+          ? options.compliance
+          : repoConfig.compliance;
       const skipStations = new Set<StationId>(repoConfig.skipStations ?? []);
 
       onEvent?.({
@@ -83,6 +87,9 @@ export class RunItvInspection {
         commandTimeoutMs,
         executor: this.executor,
         ...(effectiveTargetUrl ? { targetUrl: effectiveTargetUrl } : {}),
+        ...(effectiveCompliance && effectiveCompliance.length > 0
+          ? { compliance: effectiveCompliance }
+          : {}),
         ...(options.signal ? { signal: options.signal } : {})
       };
 
