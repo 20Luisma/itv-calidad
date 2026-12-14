@@ -183,6 +183,7 @@ export async function handleRunItv(
         name: s.name,
         shortName: s.shortName,
         status: s.status,
+        ...(s.skipReasonCode ? { skipReasonCode: s.skipReasonCode } : {}),
         durationMs: s.durationMs,
         summary: s.summary,
         findings: s.findings,

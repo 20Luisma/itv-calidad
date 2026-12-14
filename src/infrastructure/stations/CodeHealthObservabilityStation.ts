@@ -60,6 +60,7 @@ export class CodeHealthObservabilityStation implements StationRunner {
         metadata: this.metadata,
         command: 'Escáner local deuda técnica + observabilidad (0 archivos fuente)',
         status: 'skipped',
+        skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs: Date.now() - startedAt,
         summary: 'No se encontraron archivos fuente PHP, JS/TS ni Python para analizar deuda técnica.',
         rawOutput: 'Estación omitida limpiamente.'

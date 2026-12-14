@@ -11,6 +11,14 @@ export type StationId =
 
 export type StationStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
+export type SkipReasonCode =
+  | 'CONFIG_SKIPPED'
+  | 'NOT_APPLICABLE_STACK'
+  | 'NO_SUITE_CONFIGURED'
+  | 'TOOL_NOT_FOUND'
+  | 'READ_ONLY_FS'
+  | 'OFFLINE_OR_NO_LOCKFILE';
+
 export type FindingSeverity = 'error' | 'warning' | 'info';
 
 export type InspectionVerdict = 'APTO' | 'APTO_CON_OBSERVACIONES' | 'DESFAVORABLE';
@@ -80,6 +88,7 @@ export interface StationResult {
   readonly whyItMatters: string;
   readonly command: string;
   readonly status: StationStatus;
+  readonly skipReasonCode?: SkipReasonCode;
   readonly durationMs: number;
   readonly summary: string;
   readonly rawOutput: string;

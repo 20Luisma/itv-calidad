@@ -177,6 +177,7 @@ export class AccessibilityUiStation implements StationRunner {
         metadata: this.metadata,
         command: 'Sin vistas HTML/PHP/JSX ni herramientas WCAG configuradas',
         status: 'skipped',
+        skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs,
         summary: 'Proyecto sin vistas web ni suite Axe/Pa11y/Lighthouse configurada.',
         rawOutput: 'Estación omitida limpiamente (proyecto CLI/API sin interfaz web detectada).'

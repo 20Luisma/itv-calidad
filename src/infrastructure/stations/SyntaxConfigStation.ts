@@ -253,6 +253,7 @@ export class SyntaxConfigStation implements StationRunner {
         metadata: this.metadata,
         command: 'Sin manifiestos reconocidos',
         status: 'skipped',
+        skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs,
         summary: 'No se detectaron archivos PHP, Node/JS, Python, .NET, Go ni Flutter/Dart para validar sintaxis.',
         rawOutput: 'Stack no reconocido en la raíz del repositorio.',

@@ -7,6 +7,7 @@ import type {
   InspectionVerdict,
   RepoStack,
   SecurityChecklistReport,
+  SkipReasonCode,
   StationMetadata,
   StationResult,
   StationStatus
@@ -151,6 +152,7 @@ export function createStationResult(params: {
   metadata: StationMetadata;
   command: string;
   status: StationStatus;
+  skipReasonCode?: SkipReasonCode;
   durationMs: number;
   summary: string;
   rawOutput: string;
@@ -176,6 +178,9 @@ export function createStationResult(params: {
 
   return {
     ...base,
+    ...(params.status === 'skipped' && params.skipReasonCode
+      ? { skipReasonCode: params.skipReasonCode }
+      : {}),
     ...(params.metrics && Object.keys(params.metrics).length > 0 ? { metrics: params.metrics } : {}),
     ...(params.securityChecklist ? { securityChecklist: params.securityChecklist } : {}),
     ...(params.externalLinks && params.externalLinks.length > 0
