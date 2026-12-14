@@ -248,6 +248,7 @@ export class StaticTypesStation implements StationRunner {
         metadata: this.metadata,
         command: 'No aplica al stack actual',
         status: 'skipped',
+        skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs,
         summary: 'Proyecto sin TypeScript, PHPStan, analizador de Python, .NET, Go ni Flutter/Dart configurado.',
         rawOutput: 'Estación omitida limpiamente (sin falso verde).'

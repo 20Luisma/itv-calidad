@@ -27,6 +27,7 @@ export class E2eBrowserStation implements StationRunner {
           metadata: this.metadata,
           command: 'Sin suite integration_test / Playwright detectada',
           status: 'skipped',
+          skipReasonCode: 'NOT_APPLICABLE_STACK',
           durationMs: Date.now() - startedAt,
           summary:
             'Proyecto Flutter móvil sin pruebas E2E configuradas (Playwright no aplica a apps móviles nativas).',
@@ -49,6 +50,7 @@ export class E2eBrowserStation implements StationRunner {
         metadata: this.metadata,
         command: 'Sin suite Playwright detectada',
         status: 'skipped',
+        skipReasonCode: 'NO_SUITE_CONFIGURED',
         durationMs: Date.now() - startedAt,
         summary: 'El repositorio no tiene pruebas E2E de navegador configuradas (Playwright).',
         rawOutput:

@@ -114,6 +114,7 @@ export class RunItvInspection {
               metadata: station.metadata,
               command: `Omitida por ${sourceFile ?? 'itv.config.json'}`,
               status: 'skipped',
+              skipReasonCode: 'CONFIG_SKIPPED',
               durationMs: 0,
               summary: `Estación omitida explícitamente en ${sourceFile ?? 'itv.config.json'}.`,
               rawOutput: `Configuración skipStations en ${sourceFile ?? 'itv.config.json'}.`

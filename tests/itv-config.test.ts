@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RunItvInspection } from '../src/application/RunItvInspection.js';
 import { STATION_CATALOG } from '../src/domain/catalog.js';
 import { createStationResult } from '../src/domain/report.js';
-import type { CommandExecutor, StationContext, StationRunner } from '../src/domain/types.js';
+import type { CommandExecutor, RepoStack, StationContext, StationRunner } from '../src/domain/types.js';
 import { loadRepoItvConfig } from '../src/infrastructure/config/loadRepoItvConfig.js';
+import { E2eBrowserStation } from '../src/infrastructure/stations/E2eBrowserStation.js';
 
 const tempDirs: string[] = [];
 
@@ -124,11 +125,65 @@ describe('Configuración declarativa itv.config.json / .itvrc.json (#22)', () =>
 
     expect(capturedMinCoverage).toBe(88);
     expect(e2eRan).toBe(false);
+    expect(report.stations[0]?.skipReasonCode).toBeUndefined();
     expect(report.stations[1]?.status).toBe('skipped');
+    expect(report.stations[1]?.skipReasonCode).toBe('CONFIG_SKIPPED');
     expect(report.stations[1]?.summary).toContain('itv.config.json');
 
     // Override explícito gana sobre itv.config.json
     await runner.execute({ repoPath: dir, slowMotionMs: 0, minCoverage: 60 });
     expect(capturedMinCoverage).toBe(60);
+  });
+
+  it('emite skipReasonCode estable en estaciones omitidas y lo omite cuando status != skipped (#32)', async () => {
+    const dir = await makeTempDir('itv-skip-codes-');
+    const e2e = new E2eBrowserStation();
+
+    const makeStack = (primaryStack: RepoStack['primaryStack']): RepoStack => ({
+      repoPath: dir,
+      repoName: 'demo',
+      primaryStack,
+      detectedStacks: [primaryStack],
+      hasTypeScript: false,
+      hasPackageJson: primaryStack === 'node',
+      hasComposerJson: false,
+      hasPythonProject: false,
+      hasFlutterProject: primaryStack === 'flutter',
+      hasPlaywright: false,
+      hasAccessibilityTooling: false,
+      packageScripts: {},
+      composerScripts: {}
+    });
+
+    const nodeRes = await e2e.run({
+      repoPath: dir,
+      stack: makeStack('node'),
+      minCoverage: 75,
+      commandTimeoutMs: 5000,
+      executor: dummyExecutor
+    });
+    expect(nodeRes.status).toBe('skipped');
+    expect(nodeRes.skipReasonCode).toBe('NO_SUITE_CONFIGURED');
+
+    const flutterRes = await e2e.run({
+      repoPath: dir,
+      stack: makeStack('flutter'),
+      minCoverage: 75,
+      commandTimeoutMs: 5000,
+      executor: dummyExecutor
+    });
+    expect(flutterRes.status).toBe('skipped');
+    expect(flutterRes.skipReasonCode).toBe('NOT_APPLICABLE_STACK');
+
+    const passWithCode = createStationResult({
+      metadata: STATION_CATALOG['e2e-browser'],
+      command: 'playwright',
+      status: 'pass',
+      skipReasonCode: 'CONFIG_SKIPPED',
+      durationMs: 10,
+      summary: 'OK',
+      rawOutput: ''
+    });
+    expect(passWithCode.skipReasonCode).toBeUndefined();
   });
 });
