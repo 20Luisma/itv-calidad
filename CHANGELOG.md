@@ -4,6 +4,12 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-14
+
+### Added
+- **Skill over MCP (`itv-pre-push-gate`):** The MCP server now exposes `skills/itv-pre-push-gate/SKILL.md` natively as both a read-only MCP Resource (`skill://itv-calidad/itv-pre-push-gate/SKILL.md`) and a slash-invocable MCP Prompt (`itv-pre-push-gate`, with optional `repoPath` and `compliance: "eu"` arguments), and packages `skills/` directly in npm (#30).
+- **Synced EU Compliance UI Toggle:** Optional `EU Compliance (GDPR · AI Act · LSSI)` checkbox synced across the VS Code / Open VSX sidebar extension, embedded MCP App, and local Web Dashboard (#29).
+
 ## [1.8.0] - 2026-12-06
 
 ### Added

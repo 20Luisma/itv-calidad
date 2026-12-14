@@ -91,7 +91,7 @@ npx -y itv-calidad --mcp
 
 **En GitHub Actions (comentario automático en Pull Requests):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.8.0
+- uses: 20Luisma/itv-calidad@v1.9.0
   with:
     min-coverage: '75'
     lang: 'es'
@@ -159,6 +159,7 @@ Antes de cualquier `git push` a `main`, creación de tag estable o despliegue a 
 | `run_itv` | Ejecuta las 7 estaciones sobre `repoPath`, renderiza la **cabina visual interactiva** en Antigravity (`ui://itv-calidad/app.html`) con toggle opcional **Compliance UE** y devuelve el reporte estructurado (`json` o `markdown`, con `minCoverage`, `targetUrl` y `compliance: ["eu"]` opcionales). |
 | `get_security_checklist` | Ejecuta la Estación 4 y devuelve el Checklist OWASP ASVS Nivel 1 / RGPD Art. 32. |
 | `list_itv_stations` | Lista las 7 estaciones y su guía técnica sin ejecutar comandos. |
+| `itv-pre-push-gate` *(MCP Prompt + Resource)* | Entrega la skill oficial `SKILL.md` directamente desde el servidor MCP (`skill://itv-calidad/itv-pre-push-gate/SKILL.md` y prompt `/itv-calidad:itv-pre-push-gate` en Claude Code, VS Code, Cursor y Antigravity). |
 
 ---
 

@@ -91,7 +91,7 @@ npx -y itv-calidad --mcp
 
 **In GitHub Actions (automated sticky PR summary comment):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.8.0
+- uses: 20Luisma/itv-calidad@v1.9.0
   with:
     min-coverage: '75'
     lang: 'en'
@@ -159,6 +159,7 @@ Before any `git push` to `main`, stable tag creation, or production deployment:
 | `run_itv` | Runs all 7 stations on `repoPath`, renders the embedded MCP App cockpit (`ui://itv-calidad/app.html`) with an optional **EU Compliance** toggle, and returns structured JSON or Markdown (`minCoverage`, `targetUrl`, and `compliance: ["eu"]` optional). |
 | `get_security_checklist` | Runs Station 4 and returns the OWASP ASVS Level 1 / GDPR Art. 32 due-diligence checklist. |
 | `list_itv_stations` | Lists all 7 stations and their technical scope without executing commands. |
+| `itv-pre-push-gate` *(MCP Prompt + Resource)* | Serves the official `SKILL.md` workflow directly from the MCP server (`skill://itv-calidad/itv-pre-push-gate/SKILL.md` and `/itv-calidad:itv-pre-push-gate` prompt in Claude Code, VS Code, Cursor, and Antigravity). |
 
 ---
 

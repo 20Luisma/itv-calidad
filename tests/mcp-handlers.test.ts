@@ -4,8 +4,12 @@ import { describe, it, expect, vi } from 'vitest';
 import type { InspectionReport } from '../src/domain/types.js';
 import {
   handleListStations,
+  handlePrePushGatePrompt,
+  handleReadPrePushSkillResource,
   handleRunItv,
   handleSecurityChecklist,
+  loadPrePushSkillMarkdown,
+  SKILL_URI,
   type InspectionRunner
 } from '../src/interfaces/mcp/handlers.js';
 
@@ -110,5 +114,29 @@ describe('MCP Handlers (itv-calidad)', () => {
     expect(serverSrc.match(/destructiveHint:\s*false/g)?.length).toBe(3);
     expect(serverSrc.match(/idempotentHint:\s*true/g)?.length).toBe(3);
     expect(serverSrc.match(/openWorldHint:\s*(true|false)/g)?.length).toBe(3);
+    expect(serverSrc).toContain("'itv-pre-push-gate-skill'");
+    expect(serverSrc).toContain("'itv-pre-push-gate'");
+  });
+
+  it('exposes itv-pre-push-gate SKILL.md as MCP resource and MCP prompt (with optional repoPath and EU compliance)', async () => {
+    const skillMd = await loadPrePushSkillMarkdown();
+    expect(skillMd).toContain('name: itv-pre-push-gate');
+
+    const fallbackMd = await loadPrePushSkillMarkdown(['/non-existent/SKILL.md']);
+    expect(fallbackMd).toContain('ITV Pre-Push Quality & Security Gate');
+
+    const resourceRes = await handleReadPrePushSkillResource();
+    expect(resourceRes.contents[0]?.uri).toBe(SKILL_URI);
+    expect(resourceRes.contents[0]?.mimeType).toBe('text/markdown');
+    expect(resourceRes.contents[0]?.text).toContain('name: itv-pre-push-gate');
+
+    const promptRes = await handlePrePushGatePrompt({
+      repoPath: '/tmp/demo',
+      compliance: 'eu'
+    });
+    expect(promptRes.messages[0]?.role).toBe('user');
+    expect(promptRes.messages[0]?.content.text).toContain('name: itv-pre-push-gate');
+    expect(promptRes.messages[0]?.content.text).toContain('/tmp/demo');
+    expect(promptRes.messages[0]?.content.text).toContain('compliance: ["eu"]');
   });
 });
