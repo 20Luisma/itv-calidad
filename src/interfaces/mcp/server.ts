@@ -5,7 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { handleListStations, handleRunItv, handleSecurityChecklist } from './handlers.js';
+import {
+  handleListStations,
+  handlePrePushGatePrompt,
+  handleReadPrePushSkillResource,
+  handleRunItv,
+  handleSecurityChecklist,
+  SKILL_URI
+} from './handlers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_URI = 'ui://itv-calidad/app.html';
@@ -29,7 +36,7 @@ async function loadMcpAppHtml(): Promise<string> {
 
 const server = new McpServer({
   name: 'itv-calidad',
-  version: '1.8.0'
+  version: '1.9.0'
 });
 
 server.registerResource(
@@ -54,6 +61,38 @@ server.registerResource(
       }
     ]
   })
+);
+
+server.registerResource(
+  'itv-pre-push-gate-skill',
+  SKILL_URI,
+  {
+    title: 'ITV Pre-Push Gate Skill (SKILL.md)',
+    description:
+      'Read-only 7-station pre-push quality & security workflow (SKILL.md) for AI coding agents.',
+    mimeType: 'text/markdown'
+  },
+  async () => handleReadPrePushSkillResource()
+);
+
+server.registerPrompt(
+  'itv-pre-push-gate',
+  {
+    title: 'ITV Pre-Push Quality & Security Gate',
+    description:
+      'Run the deterministic 7-station pre-push quality & security gate before git push, PR, or release.',
+    argsSchema: {
+      repoPath: z
+        .string()
+        .optional()
+        .describe('Absolute path to the repository to audit (optional)'),
+      compliance: z
+        .enum(['eu'])
+        .optional()
+        .describe('Optional EU technical compliance profile ("eu")')
+    }
+  },
+  async (args) => handlePrePushGatePrompt(args)
 );
 
 server.registerTool(
