@@ -4,6 +4,17 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-20
+
+### Added
+- **Local Legal, License, PII & Dataset Attribution Checks (Station 4, `ADR-004`):** 100% offline checks emitted as non-blocking warnings (`OBSERVACIONES`) by default and configurable via `legalChecks` in `itv.config.json` (`enabled`, `requireLegalFiles`, `failOnFindings`) (#36, #37):
+  - `LicenseCompatibilityScanner.ts`: verifies `LICENSE` (skipping explicitly private/proprietary repos) and `SECURITY.md`, and flags strong copyleft (`AGPL`/`GPL`) runtime dependencies in `package-lock.json` and `composer.lock` for permissive or proprietary projects (ignoring `LGPL`, dual permissive licenses, and `devDependencies`).
+  - `LegalPiiScanner.ts`: scans code and fixtures for Spanish DNI/NIE (real modulo-23 checksum), real email addresses outside reserved domains, and `+34` personal phone numbers, plus visible source attribution reminders when official public datasets are consumed.
+- **Stable CI `skipReasonCode` Enum:** `StationResult` JSON and MCP `structuredContent.stations` now emit a machine-readable `skipReasonCode` (`CONFIG_SKIPPED`, `NOT_APPLICABLE_STACK`, `NO_SUITE_CONFIGURED`, `TOOL_NOT_FOUND`, `READ_ONLY_FS`, `OFFLINE_OR_NO_LOCKFILE`) strictly when `status === 'skipped'` (#32, #33).
+
+### Fixed
+- **Strict neutral Spanish wording:** Removed residual regionalisms across Station 4 and `SecurityChecklistScanner` recommendations (#36, #37).
+
 ## [1.9.0] - 2026-12-14
 
 ### Added
