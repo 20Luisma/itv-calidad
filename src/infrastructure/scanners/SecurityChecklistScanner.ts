@@ -63,7 +63,7 @@ export async function buildSecurityChecklist(
     detail: envProtected
       ? '`.gitignore` excluye explícitamente archivos `.env`.'
       : 'No se encontró regla `.env` en `.gitignore` (o no existe `.gitignore`).',
-    recommendation: 'Agregá `.env` y `.env.*` (excepto `.env.example`) en `.gitignore`.'
+    recommendation: 'Añade `.env` y `.env.*` (excepto `.env.example`) en `.gitignore`.'
   });
 
   // 2. Cero secretos ni claves hardcodeadas
@@ -78,7 +78,7 @@ export async function buildSecurityChecklist(
       secretErrors.length === 0
         ? 'El escáner local no detectó API keys, tokens ni claves privadas embebidas.'
         : `Se detectaron ${secretErrors.length} posible(s) credencial(es) hardcodeada(s).`,
-    recommendation: 'Mové todo secreto a variables de entorno y rotá cualquier clave expuesta.'
+    recommendation: 'Mueve todo secreto a variables de entorno y rota cualquier clave expuesta.'
   });
 
   // 3. Cero IPs http:// hardcodeadas
@@ -93,7 +93,7 @@ export async function buildSecurityChecklist(
       ipWarnings.length === 0
         ? 'No se detectaron IPs de infraestructura en `http://` plano dentro del código.'
         : `Se encontraron ${ipWarnings.length} referencia(s) a IPs en HTTP plano.`,
-    recommendation: 'Configurá URLs vía `.env` con HTTPS obligatorio en producción.'
+    recommendation: 'Configura URLs vía `.env` con HTTPS obligatorio en producción.'
   });
 
   // 4. Dependencias auditadas y lockfile reproducible
@@ -166,7 +166,7 @@ export async function buildSecurityChecklist(
           file: file.relativePath,
           line: i + 1,
           reason: '`eval()` ejecuta código dinámico y abre la puerta a inyección de código (CWE-95).',
-          howToFix: 'Reemplazá `eval()` por parsers seguros (`JSON.parse`, mapas de funciones o validadores explícitos).'
+          howToFix: 'Reemplaza `eval()` por parsers seguros (`JSON.parse`, mapas de funciones o validadores explícitos).'
         });
       }
       if (/shell\s*:\s*true/.test(line) && !/^\s*\/\//.test(line)) {
@@ -177,7 +177,7 @@ export async function buildSecurityChecklist(
           file: file.relativePath,
           line: i + 1,
           reason: 'Invocar subprocesos con `shell: true` facilita command injection si entra cualquier parámetro externo (CWE-78).',
-          howToFix: 'Usá `spawn(bin, args, { shell: false })` pasando argumentos en un array.'
+          howToFix: 'Usa `spawn(bin, args, { shell: false })` pasando argumentos en un array.'
         });
       }
     }
@@ -193,7 +193,7 @@ export async function buildSecurityChecklist(
       dangerousPatternCount === 0
         ? `Escaneados ${codeFiles.length} archivos sin ` + '`eval()` ni `shell: true`.'
         : `Se detectaron ${dangerousPatternCount} patrón(es) de riesgo que conviene revisar.`,
-    recommendation: 'Evitá `eval()`, usá consultas parametrizadas (prepared statements) y `spawn` con `shell: false`.'
+    recommendation: 'Evita `eval()`, usa consultas parametrizadas (prepared statements) y `spawn` con `shell: false`.'
   });
 
   // 6. Cabeceras HTTP de seguridad (si parece haber servidor/web)
@@ -208,7 +208,7 @@ export async function buildSecurityChecklist(
     detail: hasHeaders
       ? 'Se detectó configuración de cabeceras de seguridad HTTP en el proyecto.'
       : 'No se detectaron cabeceras `X-Content-Type-Options` / `X-Frame-Options` / `CSP` en el código.',
-    recommendation: 'Configurá `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` y `Referrer-Policy` en tu servidor o middleware.'
+    recommendation: 'Configura `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` y `Referrer-Policy` en tu servidor o middleware.'
   });
 
   // Bloque operativo / diligencia debida fuera del código (manual)
@@ -220,7 +220,7 @@ export async function buildSecurityChecklist(
       standardRef: 'RGPD Art. 28 (Encargado de Tratamiento)',
       status: 'manual',
       detail: 'Fuera del código: define quién es Responsable del dato (cliente) vs Encargado (desarrollador) y el alcance exacto de mantenimiento.',
-      recommendation: 'Firmá contrato + anexo DPA antes de tocar datos reales de clientes y evaluá seguro de RC profesional.'
+      recommendation: 'Firma contrato + anexo DPA antes de tocar datos reales de clientes y evalúa seguro de RC profesional.'
     },
     {
       id: 'op-auth-crypto',
@@ -229,7 +229,7 @@ export async function buildSecurityChecklist(
       standardRef: 'OWASP ASVS V2 / V3',
       status: 'manual',
       detail: 'Fuera del código estático: contraseñas con Argon2id/bcrypt, cookies HttpOnly+Secure+SameSite y SSH con llave + MFA en paneles.',
-      recommendation: 'Verificá que ningún panel admin o base de datos esté expuesto a Internet sin firewall ni MFA.'
+      recommendation: 'Verifica que ningún panel admin o base de datos esté expuesto a Internet sin firewall ni MFA.'
     },
     {
       id: 'op-backups-incident',
@@ -238,7 +238,7 @@ export async function buildSecurityChecklist(
       standardRef: 'RGPD Art. 32 y Art. 33',
       status: 'manual',
       detail: 'Ante un incidente real, demostrar logs, backups restaurables y notificación en <72h marca la diferencia entre incidente y negligencia.',
-      recommendation: 'Documentá en el repo quién avisa, cómo rotar claves y dónde están los respaldos cifrados.'
+      recommendation: 'Documenta en el repo quién avisa, cómo rotar claves y dónde están los respaldos cifrados.'
     },
     {
       id: 'op-audit-evidence',
@@ -247,7 +247,7 @@ export async function buildSecurityChecklist(
       standardRef: 'ISO 27001 / Diligencia Debida',
       status: 'manual',
       detail: 'Guardá el informe exportado por esta ITV (JSON/Markdown) junto al tag o PR del release como prueba objetiva de controles.',
-      recommendation: 'Usá el botón "Exportar evidencia" del dashboard o `--json` en el CLI antes de cada entrega.'
+      recommendation: 'Usa el botón "Exportar evidencia" del dashboard o `--json` en el CLI antes de cada entrega.'
     }
   );
 

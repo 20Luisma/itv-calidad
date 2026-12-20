@@ -4,6 +4,8 @@ import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
 import { scanEuCompliance } from '../scanners/EuComplianceScanner.js';
+import { scanLegalPiiAndAttribution } from '../scanners/LegalPiiScanner.js';
+import { scanLegalFilesAndLicenses } from '../scanners/LicenseCompatibilityScanner.js';
 import { scanSecretsAndIps } from '../scanners/SecretAndIpScanner.js';
 import { buildSecurityChecklist } from '../scanners/SecurityChecklistScanner.js';
 
@@ -45,7 +47,7 @@ export class SecurityCvesStation implements StationRunner {
           severity: 'warning',
           title: 'npm audit no pudo completarse',
           reason: out.slice(0, 350),
-          howToFix: 'Asegurate de tener `package-lock.json` generado y conexión para validar CVEs.'
+          howToFix: 'Asegúrate de tener `package-lock.json` generado y conexión para validar CVEs.'
         });
       } else {
         hardFailed = true;
@@ -55,7 +57,7 @@ export class SecurityCvesStation implements StationRunner {
           severity: 'error',
           title: 'Vulnerabilidades (CVEs) detectadas por npm audit',
           reason: out.slice(0, 500),
-          howToFix: 'Ejecutá `npm audit` y actualizá las dependencias afectadas (`npm audit fix` o upgrade de versión).'
+          howToFix: 'Ejecuta `npm audit` y actualiza las dependencias afectadas (`npm audit fix` o actualización de versión).'
         });
       }
     }
@@ -75,7 +77,7 @@ export class SecurityCvesStation implements StationRunner {
           severity: 'warning',
           title: 'composer no encontrado para auditar CVEs PHP',
           reason: res.stderr,
-          howToFix: 'Instalá Composer para correr `composer audit`.'
+          howToFix: 'Instala Composer para ejecutar `composer audit`.'
         });
       } else if (res.exitCode === 0) {
         if (dependencyAuditStatus !== 'fail') {
@@ -90,7 +92,7 @@ export class SecurityCvesStation implements StationRunner {
           severity: 'error',
           title: 'Vulnerabilidades (CVEs) detectadas por composer audit',
           reason: out.slice(0, 500),
-          howToFix: 'Actualizá los paquetes vulnerables con `composer update` y re-ejecutá `composer audit`.'
+          howToFix: 'Actualiza los paquetes vulnerables con `composer update` y vuelve a ejecutar `composer audit`.'
         });
       }
     }
@@ -118,7 +120,7 @@ export class SecurityCvesStation implements StationRunner {
             severity: 'error',
             title: 'Vulnerabilidades detectadas por pip-audit',
             reason: out.slice(0, 500),
-            howToFix: 'Actualizá los paquetes vulnerables en `requirements.txt` o `pyproject.toml`.'
+            howToFix: 'Actualiza los paquetes vulnerables en `requirements.txt` o `pyproject.toml`.'
           });
         }
       }
@@ -252,7 +254,29 @@ export class SecurityCvesStation implements StationRunner {
       `Checklist de Tranquilidad en Seguridad: ${checklist.automatedPassed}/${checklist.automatedTotal} controles automáticos en verde (${checklist.scorePercent}%).`
     );
 
-    // 4. Perfil opcional Compliance UE (--compliance eu / itv.config.json) — siempre orientativo (warn)
+    // 4. Controles locales de cumplimiento legal, licencias, PII y atribución (#36)
+    if (context.legalChecks?.enabled !== false) {
+      const legalFailMode = context.legalChecks?.failOnFindings === true;
+      const legalSeverity: 'warning' | 'error' = legalFailMode ? 'error' : 'warning';
+      const [licenseScan, piiScan] = await Promise.all([
+        scanLegalFilesAndLicenses(repoPath, {
+          severity: legalSeverity,
+          ...(context.legalChecks?.requireLegalFiles !== undefined
+            ? { requireLegalFiles: context.legalChecks.requireLegalFiles }
+            : {})
+        }),
+        scanLegalPiiAndAttribution(repoPath, { severity: legalSeverity })
+      ]);
+      const legalFindings = [...licenseScan.findings, ...piiScan.findings];
+      findings.push(...legalFindings);
+      if (legalFailMode && legalFindings.length > 0) {
+        hardFailed = true;
+      }
+      commands.push(`cumplimiento legal/licencias/PII (${piiScan.filesScanned} archivos)`);
+      outputs.push(`${piiScan.disclaimer} Hallazgos: ${legalFindings.length}.`);
+    }
+
+    // 5. Perfil opcional Compliance UE (--compliance eu / itv.config.json) — siempre orientativo (warn)
     if (context.compliance?.includes('eu')) {
       const euScan = await scanEuCompliance(repoPath);
       commands.push(`compliance UE opt-in (${euScan.filesScanned} archivos)`);

@@ -25,6 +25,12 @@ export type InspectionVerdict = 'APTO' | 'APTO_CON_OBSERVACIONES' | 'DESFAVORABL
 
 export type ComplianceProfile = 'eu';
 
+export interface LegalChecksConfig {
+  readonly enabled?: boolean;
+  readonly failOnFindings?: boolean;
+  readonly requireLegalFiles?: boolean;
+}
+
 export interface Finding {
   readonly severity: FindingSeverity;
   readonly title: string;
@@ -124,6 +130,7 @@ export interface InspectionOptions {
   readonly commandTimeoutMs?: number;
   readonly targetUrl?: string;
   readonly compliance?: readonly ComplianceProfile[];
+  readonly legalChecks?: LegalChecksConfig;
   readonly signal?: AbortSignal;
 }
 
@@ -225,6 +232,7 @@ export interface StationContext {
   readonly executor: CommandExecutor;
   readonly targetUrl?: string;
   readonly compliance?: readonly ComplianceProfile[];
+  readonly legalChecks?: LegalChecksConfig;
   readonly signal?: AbortSignal;
 }
 
