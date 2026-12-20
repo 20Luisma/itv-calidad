@@ -284,6 +284,36 @@ Además de auditar CVEs y secretos, la Estación 4 genera un reporte de diligenc
 
 El propio proyecto sigue Clean Architecture ligera, separación estricta HTML/CSS/JS (con CSP sin inline scripts ni inline styles) y pasa su propia ITV **7/7 APTO**:
 
+```mermaid
+flowchart LR
+  subgraph Interfaces["Interfaces (mismo núcleo)"]
+    CLI["CLI / Hook pre-push"]
+    MCP["MCP Server + MCP App"]
+    EXT["Extensión VS Code / Open VSX"]
+    WEB["Dashboard Web SSE"]
+    CI["GitHub Action / Docker (:ro)"]
+  end
+
+  APP["Aplicación (DetectRepoStack · RunItvInspection)"]
+  DOM["Dominio Puro (types · catalog · report)"]
+  INF["Infraestructura (SafeCommandExecutor · 7 Estaciones · Escáneres)"]
+  OUT["Salidas (Markdown · JSON + skipReasonCode · SARIF 2.1.0)"]
+
+  CLI --> APP
+  MCP --> APP
+  EXT --> APP
+  WEB --> APP
+  CI --> APP
+  APP --> DOM
+  APP --> INF
+  INF --> OUT
+```
+
+**Decisiones técnicas clave:**
+- **Ejecución segura y solo lectura:** `SafeCommandExecutor` usa `spawn` con `shell: false`, argumentos en array, timeouts y `AbortSignal`; nunca modifica archivos del repositorio inspeccionado.
+- **Reducción de falsos positivos:** validación real de dígito de control (módulo 23) en DNI/NIE españoles, exclusión de dominios reservados (`@example.com`, `@test.local`) y omisión de licencias duales permisivas o `devDependencies` al revisar `AGPL`/`GPL`.
+- **Doble barrera local + CI:** el hook `pre-push` frena fallos en segundos antes de subir código, y la GitHub Action oficial (con exportación **SARIF 2.1.0** y `skipReasonCode` estable) repite las 7 estaciones en CI sin posibilidad de saltárselas con `--no-verify`.
+
 - `src/domain/` — Tipos puros, catálogo de estaciones y cálculo de veredictos (sin dependencias de Node/HTTP).
 - `src/application/` — `DetectRepoStack`, `RunItvInspection` (orquestador + cámara lenta + eventos) y `ExportReportMarkdown`.
 - `src/infrastructure/` — `SafeCommandExecutor` (`spawn` con `shell: false` y timeouts), `RepoFileWalker` (solo lectura), escáneres locales, clientes opcionales (SonarCloud, Sentry, GitHub) y las 7 estaciones.

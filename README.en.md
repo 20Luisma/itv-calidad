@@ -233,6 +233,36 @@ Install the native sidebar extension with a dedicated shield icon in the Activit
 
 This repository follows lightweight Clean Architecture, strict HTML/CSS/JS separation (strict CSP with no unsafe inline logic), and passes its own **7/7 APTO** inspection:
 
+```mermaid
+flowchart LR
+  subgraph Interfaces["Interfaces (shared core)"]
+    CLI["CLI / pre-push Hook"]
+    MCP["MCP Server + MCP App"]
+    EXT["VS Code / Open VSX Extension"]
+    WEB["Local Web Dashboard (SSE)"]
+    CI["GitHub Action / Docker (:ro)"]
+  end
+
+  APP["Application (DetectRepoStack · RunItvInspection)"]
+  DOM["Pure Domain (types · catalog · report)"]
+  INF["Infrastructure (SafeCommandExecutor · 7 Stations · Scanners)"]
+  OUT["Outputs (Markdown · JSON + skipReasonCode · SARIF 2.1.0)"]
+
+  CLI --> APP
+  MCP --> APP
+  EXT --> APP
+  WEB --> APP
+  CI --> APP
+  APP --> DOM
+  APP --> INF
+  INF --> OUT
+```
+
+**Key engineering decisions:**
+- **Safe read-only execution:** `SafeCommandExecutor` invokes processes via `spawn` with `shell: false`, array arguments, strict timeouts, and `AbortSignal`; never modifies files in the target repository.
+- **Low false-positive heuristics:** real modulo-23 checksum validation for Spanish DNI/NIE identifiers, reserved-domain exclusions (`@example.com`, `@test.local`), and dual-permissive/`devDependencies` exemptions when checking `AGPL`/`GPL` conflicts.
+- **Dual local + CI gate:** the portable `pre-push` hook provides instant local feedback before pushing, while the official GitHub Action (with **SARIF 2.1.0** export and stable `skipReasonCode` enums) enforces the same 7 stations in CI where `--no-verify` cannot bypass them.
+
 - `src/domain/` — Pure types, station catalog, and verdict calculation (zero Node/HTTP dependencies).
 - `src/application/` — `DetectRepoStack`, `RunItvInspection`, and `ExportReportMarkdown`.
 - `src/infrastructure/` — `SafeCommandExecutor` (`spawn` with `shell: false` and timeouts), `RepoFileWalker`, scanners, optional API clients, and the 7 stations.
