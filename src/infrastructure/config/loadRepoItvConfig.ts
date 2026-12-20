@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import type { SupportedLang } from '../../domain/i18n.js';
-import type { ComplianceProfile, StationId } from '../../domain/types.js';
+import type { ComplianceProfile, LegalChecksConfig, StationId } from '../../domain/types.js';
 
 const VALID_STATION_IDS = new Set<StationId>(Object.keys(STATION_CATALOG) as StationId[]);
 const VALID_COMPLIANCE_PROFILES = new Set<ComplianceProfile>(['eu']);
@@ -14,6 +14,7 @@ export interface RepoItvConfig {
   readonly lang?: SupportedLang;
   readonly skipStations?: readonly StationId[];
   readonly compliance?: readonly ComplianceProfile[];
+  readonly legalChecks?: LegalChecksConfig;
 }
 
 export interface LoadedRepoItvConfig {
@@ -35,6 +36,7 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     lang?: SupportedLang;
     skipStations?: StationId[];
     compliance?: ComplianceProfile[];
+    legalChecks?: LegalChecksConfig;
   } = {};
 
   if (
@@ -79,6 +81,23 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
       .filter((p): p is ComplianceProfile => VALID_COMPLIANCE_PROFILES.has(p as ComplianceProfile));
     if (validProfiles.length > 0) {
       out.compliance = [...new Set(validProfiles)];
+    }
+  }
+
+  if (obj.legalChecks && typeof obj.legalChecks === 'object' && !Array.isArray(obj.legalChecks)) {
+    const rawLegal = obj.legalChecks as Record<string, unknown>;
+    const legal: {
+      enabled?: boolean;
+      failOnFindings?: boolean;
+      requireLegalFiles?: boolean;
+    } = {};
+    if (typeof rawLegal.enabled === 'boolean') legal.enabled = rawLegal.enabled;
+    if (typeof rawLegal.failOnFindings === 'boolean') legal.failOnFindings = rawLegal.failOnFindings;
+    if (typeof rawLegal.requireLegalFiles === 'boolean') {
+      legal.requireLegalFiles = rawLegal.requireLegalFiles;
+    }
+    if (Object.keys(legal).length > 0) {
+      out.legalChecks = legal;
     }
   }
 
