@@ -92,7 +92,7 @@ npx -y itv-calidad --mcp
 
 **In GitHub Actions (automated sticky PR summary comment):**
 ```yaml
-- uses: 20Luisma/itv-calidad@v1.10.0
+- uses: 20Luisma/itv-calidad@v1.11.0
   with:
     min-coverage: '75'
     lang: 'en'

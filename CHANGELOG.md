@@ -4,6 +4,12 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-21
+
+### Added
+- **Versioned JSON Reports & Skip-Reason Blocking Policy (`schemaVersion: "1.0.0"`, `failOnSkipReasons`):** Contributed by **@tondad80-dev** (#34, #38). Adds `"schemaVersion": "1.0.0"` to `InspectionReport` (`--json`), introduces `SKIP_REASON_CODES` as single source of truth, and supports `failOnSkipReasons` in `itv.config.json` / `.itvrc.json` to block CI (`DESFAVORABLE`, exit code `1`) with explicit `blockingSkips` across JSON, MCP `structuredContent`, Markdown, and CLI (emitting policy messages to `stderr` in `--sarif` mode to preserve pure SARIF 2.1.0 stdout), without inflating `summary.failed` or `evaluatedStations`.
+- **Mermaid Architecture Diagrams:** Added live Mermaid architecture diagrams and key engineering highlights to `README.md` and `README.en.md`.
+
 ## [1.10.0] - 2026-12-20
 
 ### Added
