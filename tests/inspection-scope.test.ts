@@ -92,3 +92,54 @@ describe('resolveInspectionScope', () => {
     expect(md).toContain('Solo diagnóstico estático');
   });
 });
+
+describe('Omisiones bloqueantes y alcance (#34)', () => {
+  const tool = { ...makeStation('e2e-browser', 'skipped'), skipReasonCode: 'TOOL_NOT_FOUND' } as const;
+  const config = { ...makeStation('static-types', 'skipped'), skipReasonCode: 'CONFIG_SKIPPED' } as const;
+
+  function inspect(stations: StationResult[]) {
+    return buildInspectionReport({
+      inspectionId: 'skip-policy',
+      startedAt: new Date(0),
+      finishedAt: new Date(1),
+      stack: sampleStack,
+      stations,
+      failOnSkipReasons: ['TOOL_NOT_FOUND', 'CONFIG_SKIPPED']
+    });
+  }
+
+  it.each(['warn', 'fail'] as const)('conserva los recuentos con una estación %s', (status) => {
+    const report = inspect([makeStation('syntax-config', status), tool]);
+    expect(report.verdict).toBe('DESFAVORABLE');
+    expect(report.blocksPush).toBe(true);
+    expect(report.summary).toEqual({
+      total: 2, passed: 0, warned: status === 'warn' ? 1 : 0, failed: status === 'fail' ? 1 : 0, skipped: 1
+    });
+    expect(report.scope?.evaluatedStations).toBe(1);
+    expect(report.blockingSkips).toEqual([
+      { stationId: 'e2e-browser', skipReasonCode: 'TOOL_NOT_FOUND' }
+    ]);
+  });
+
+  it('no bloquea por una omisión sin código', () => {
+    const report = inspect([makeStation('static-types', 'skipped')]);
+    expect(report.verdict).toBe('APTO');
+    expect(report.blocksPush).toBe(false);
+    expect(report.blockingSkips).toBeUndefined();
+    expect(report.summary).toMatchObject({ skipped: 1, failed: 0 });
+    expect(report.scope?.evaluatedStations).toBe(0);
+  });
+
+  const toolLine = '- **failOnSkipReasons:** `e2e-browser` (`TOOL_NOT_FOUND`)';
+  const configLine = '- **failOnSkipReasons:** `static-types` (`CONFIG_SKIPPED`)';
+
+  it.each([
+    { stations: [tool], expected: [toolLine] },
+    { stations: [config, tool], expected: [configLine, toolLine] },
+    { stations: [makeStation('syntax-config', 'pass')], expected: [] }
+  ])('Markdown muestra solo los motivos bloqueantes (caso %#)', ({ stations, expected }) => {
+    const md = exportReportAsMarkdown(inspect(stations));
+    expect(md.split('\n').filter((line) => line.includes('failOnSkipReasons'))).toEqual(expected);
+    expect(md).not.toMatch(/^-\s*$/m);
+  });
+});

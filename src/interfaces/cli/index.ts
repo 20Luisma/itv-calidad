@@ -135,12 +135,18 @@ async function main(): Promise<void> {
       onEvent
     );
 
+    const blockingSkipMessages = (report.blockingSkips ?? []).map(
+      ({ stationId, skipReasonCode }) => `failOnSkipReasons: ${stationId} (${skipReasonCode})`
+    );
+
     if (options.format === 'json') {
       console.log(JSON.stringify(report, null, 2));
     } else if (options.format === 'markdown') {
       console.log(exportReportAsMarkdown(report, options.lang));
     } else if (options.format === 'sarif') {
       console.log(exportReportAsSarifJson(report));
+      // El bloqueo por política no es un hallazgo SARIF. Mantener stdout como JSON puro.
+      for (const message of blockingSkipMessages) console.error(message);
     } else {
       const verdictColor =
         report.verdict === 'DESFAVORABLE'
@@ -154,6 +160,9 @@ async function main(): Promise<void> {
       console.log(
         `${t.stationsLabel}: ${t.summaryCounts(report.summary.passed, report.summary.warned, report.summary.failed, report.summary.skipped)}`
       );
+      for (const message of blockingSkipMessages) {
+        console.log(`${ANSI.red}${message}${ANSI.reset}`);
+      }
       if (report.securityChecklist) {
         console.log(
           `${t.checklistLabel} : ${report.securityChecklist.automatedPassed}/${report.securityChecklist.automatedTotal} ${t.technicalControls} (${report.securityChecklist.scorePercent}%)`

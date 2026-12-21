@@ -140,7 +140,8 @@ export class RunItvInspection {
         startedAt,
         finishedAt: new Date(),
         stack,
-        stations: results
+        stations: results,
+        failOnSkipReasons: repoConfig.failOnSkipReasons ?? []
       });
 
       onEvent?.({

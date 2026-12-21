@@ -169,6 +169,7 @@ export async function handleRunItv(
       mode: 'report',
       verdict: report.verdict,
       blocksPush: report.blocksPush,
+      ...(report.blockingSkips ? { blockingSkips: report.blockingSkips } : {}),
       repoName: report.stack.repoName,
       repoPath: report.stack.repoPath,
       primaryStack: report.stack.primaryStack,

@@ -10,6 +10,9 @@ export function exportReportAsMarkdown(
     `# ${t.reportTitle} — ${report.stack.repoName}`,
     '',
     `- **${t.verdict}:** ${t.verdicts[report.verdict]} (${report.blocksPush ? t.blocksPush : t.readyToPush})`,
+    ...(report.blockingSkips ?? []).map(
+      ({ stationId, skipReasonCode }) => `- **failOnSkipReasons:** \`${stationId}\` (\`${skipReasonCode}\`)`
+    ),
     `- **${t.date}:** ${report.finishedAt}`,
     `- **${t.repository}:** \`${report.stack.repoPath}\``,
     `- **${t.gitBranch}:** \`${report.stack.gitBranch ?? 'N/A'}\``,
