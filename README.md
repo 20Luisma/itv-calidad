@@ -200,6 +200,14 @@ npm run itv -- /ruta/a/tu/proyecto --sarif > itv-evidencia.sarif
 npm run itv -- /ruta/a/tu/proyecto --fast --compliance eu
 ```
 
+El informe `--json` incluye `"schemaVersion": "1.0.0"`. Para bloquear la CI si una estación omite una comprobación por falta de una suite de pruebas, añade esta regla a `itv.config.json` o `.itvrc.json`.
+
+```json
+{ "failOnSkipReasons": ["NO_SUITE_CONFIGURED"] }
+```
+
+Solo las omisiones que coincidan con la lista bloquean el push (código de salida `1`). El informe las detalla en `blockingSkips` con el identificador de estación y el código del motivo. Siguen contando como omitidas. Si la lista está vacía o se omite, se conserva el comportamiento habitual. Los códigos desconocidos se ignoran. Con `--sarif`, el motivo del bloqueo se escribe en stderr y stdout conserva el formato SARIF.
+
 **Códigos de salida del CLI:**
 - `0` → `APTO` o `APTO_CON_OBSERVACIONES` (habilitado para `git push`).
 - `1` → `DESFAVORABLE` (fallo bloqueante detectado).

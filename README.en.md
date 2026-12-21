@@ -187,6 +187,14 @@ npm run itv -- /path/to/your/project --sarif > itv-evidence.sarif
 npm run itv -- /path/to/your/project --fast --compliance eu
 ```
 
+The `--json` report includes `"schemaVersion": "1.0.0"`. To block CI when a station skips a check because no test suite is configured, add this policy to `itv.config.json` or `.itvrc.json`.
+
+```json
+{ "failOnSkipReasons": ["NO_SUITE_CONFIGURED"] }
+```
+
+Only matching skips block the push (exit code `1`). The report lists them in `blockingSkips` with their station IDs and reason codes. They still count as skipped. An empty or omitted list preserves the default behavior. Unknown codes are ignored. With `--sarif`, the policy message goes to stderr and stdout remains valid SARIF.
+
 **CLI exit codes:**
 - `0` → `APTO` or `APTO_CON_OBSERVACIONES` (safe to push).
 - `1` → `DESFAVORABLE` (blocking failure detected).

@@ -2,9 +2,16 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import type { SupportedLang } from '../../domain/i18n.js';
-import type { ComplianceProfile, LegalChecksConfig, StationId } from '../../domain/types.js';
+import {
+  SKIP_REASON_CODES,
+  type ComplianceProfile,
+  type LegalChecksConfig,
+  type SkipReasonCode,
+  type StationId
+} from '../../domain/types.js';
 
 const VALID_STATION_IDS = new Set<StationId>(Object.keys(STATION_CATALOG) as StationId[]);
+const VALID_SKIP_REASONS = new Set<string>(SKIP_REASON_CODES);
 const VALID_COMPLIANCE_PROFILES = new Set<ComplianceProfile>(['eu']);
 
 export interface RepoItvConfig {
@@ -13,6 +20,7 @@ export interface RepoItvConfig {
   readonly targetUrl?: string;
   readonly lang?: SupportedLang;
   readonly skipStations?: readonly StationId[];
+  readonly failOnSkipReasons?: readonly SkipReasonCode[];
   readonly compliance?: readonly ComplianceProfile[];
   readonly legalChecks?: LegalChecksConfig;
 }
@@ -35,6 +43,7 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     targetUrl?: string;
     lang?: SupportedLang;
     skipStations?: StationId[];
+    failOnSkipReasons?: SkipReasonCode[];
     compliance?: ComplianceProfile[];
     legalChecks?: LegalChecksConfig;
   } = {};
@@ -71,6 +80,15 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     );
     if (valid.length > 0) {
       out.skipStations = [...new Set(valid)];
+    }
+  }
+
+  if (Array.isArray(obj.failOnSkipReasons)) {
+    const valid = obj.failOnSkipReasons.filter(
+      (code): code is SkipReasonCode => typeof code === 'string' && VALID_SKIP_REASONS.has(code)
+    );
+    if (valid.length > 0) {
+      out.failOnSkipReasons = [...new Set(valid)];
     }
   }
 

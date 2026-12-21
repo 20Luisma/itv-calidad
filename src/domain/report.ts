@@ -45,11 +45,11 @@ export function buildInspectionSummary(stations: readonly StationResult[]): Insp
   };
 }
 
-export function resolveVerdict(summary: InspectionSummary): {
+export function resolveVerdict(summary: InspectionSummary, hasBlockingSkips = false): {
   verdict: InspectionVerdict;
   blocksPush: boolean;
 } {
-  if (summary.failed > 0) {
+  if (summary.failed > 0 || hasBlockingSkips) {
     return { verdict: 'DESFAVORABLE', blocksPush: true };
   }
   if (summary.warned > 0) {
@@ -121,21 +121,30 @@ export function buildInspectionReport(params: {
   finishedAt: Date;
   stack: RepoStack;
   stations: readonly StationResult[];
+  failOnSkipReasons?: readonly SkipReasonCode[];
 }): InspectionReport {
   const summary = buildInspectionSummary(params.stations);
-  const { verdict, blocksPush } = resolveVerdict(summary);
+  // La política afecta al veredicto, sin contar las omisiones como pruebas ejecutadas.
+  const blockingSkips = params.stations.flatMap(({ id, status, skipReasonCode }) =>
+    status === 'skipped' && skipReasonCode && params.failOnSkipReasons?.includes(skipReasonCode)
+      ? [{ stationId: id, skipReasonCode }]
+      : []
+  );
+  const { verdict, blocksPush } = resolveVerdict(summary, blockingSkips.length > 0);
   const scope = resolveInspectionScope(params.stations);
   const totalDurationMs = Math.max(0, params.finishedAt.getTime() - params.startedAt.getTime());
 
   const securityChecklist = params.stations.find((s) => s.securityChecklist)?.securityChecklist;
 
   const base: InspectionReport = {
+    schemaVersion: '1.0.0',
     inspectionId: params.inspectionId,
     startedAt: params.startedAt.toISOString(),
     finishedAt: params.finishedAt.toISOString(),
     totalDurationMs,
     verdict,
     blocksPush,
+    ...(blockingSkips.length > 0 ? { blockingSkips } : {}),
     stack: params.stack,
     summary,
     scope,

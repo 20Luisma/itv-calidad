@@ -11,13 +11,16 @@ export type StationId =
 
 export type StationStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
-export type SkipReasonCode =
-  | 'CONFIG_SKIPPED'
-  | 'NOT_APPLICABLE_STACK'
-  | 'NO_SUITE_CONFIGURED'
-  | 'TOOL_NOT_FOUND'
-  | 'READ_ONLY_FS'
-  | 'OFFLINE_OR_NO_LOCKFILE';
+export const SKIP_REASON_CODES = [
+  'CONFIG_SKIPPED',
+  'NOT_APPLICABLE_STACK',
+  'NO_SUITE_CONFIGURED',
+  'TOOL_NOT_FOUND',
+  'READ_ONLY_FS',
+  'OFFLINE_OR_NO_LOCKFILE'
+] as const;
+
+export type SkipReasonCode = (typeof SKIP_REASON_CODES)[number];
 
 export type FindingSeverity = 'error' | 'warning' | 'info';
 
@@ -155,12 +158,17 @@ export interface InspectionScope {
 }
 
 export interface InspectionReport {
+  readonly schemaVersion: string;
   readonly inspectionId: string;
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly totalDurationMs: number;
   readonly verdict: InspectionVerdict;
   readonly blocksPush: boolean;
+  readonly blockingSkips?: readonly {
+    readonly stationId: StationId;
+    readonly skipReasonCode: SkipReasonCode;
+  }[];
   readonly stack: RepoStack;
   readonly summary: InspectionSummary;
   readonly scope?: InspectionScope;

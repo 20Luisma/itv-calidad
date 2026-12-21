@@ -14,6 +14,7 @@ import {
 } from '../src/interfaces/mcp/handlers.js';
 
 const mockReport: InspectionReport = {
+  schemaVersion: '1.0.0',
   inspectionId: 'insp-test-1',
   verdict: 'APTO',
   blocksPush: false,
@@ -80,9 +81,22 @@ describe('MCP Handlers (itv-calidad)', () => {
     const parsed = JSON.parse(jsonRes.content[0]!.text);
     expect(parsed.verdict).toBe('APTO');
     expect(parsed.blocksPush).toBe(false);
+    expect(parsed).not.toHaveProperty('blockingSkips');
 
     const mdRes = await handleRunItv({ repoPath: '/tmp/demo', format: 'markdown', minCoverage: 80 }, runner);
     expect(mdRes.content[0]!.text).toContain('# Informe ITV de Código');
+  });
+
+  it('run_itv: identifies blocking skips in both JSON and structured content', async () => {
+    const blockingSkips = [{ stationId: 'static-types', skipReasonCode: 'CONFIG_SKIPPED' }];
+    const runner: InspectionRunner = {
+      execute: vi.fn().mockResolvedValue({
+        ...mockReport, verdict: 'DESFAVORABLE', blocksPush: true, blockingSkips
+      })
+    };
+    const response = await handleRunItv({ repoPath: '/tmp/demo' }, runner);
+    expect(response.structuredContent?.blockingSkips).toEqual(blockingSkips);
+    expect(JSON.parse(response.content[0]!.text).blockingSkips).toEqual(blockingSkips);
   });
 
   it('get_security_checklist: returns OWASP security checklist and handles errors fail-safely', async () => {

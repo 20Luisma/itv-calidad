@@ -7,6 +7,7 @@ import { STATION_CATALOG } from '../src/domain/catalog.js';
 import { createStationResult } from '../src/domain/report.js';
 import type { CommandExecutor, RepoStack, StationContext, StationRunner } from '../src/domain/types.js';
 import { loadRepoItvConfig } from '../src/infrastructure/config/loadRepoItvConfig.js';
+import { SafeCommandExecutor } from '../src/infrastructure/exec/SafeCommandExecutor.js';
 import { E2eBrowserStation } from '../src/infrastructure/stations/E2eBrowserStation.js';
 
 const tempDirs: string[] = [];
@@ -48,7 +49,8 @@ describe('Configuración declarativa itv.config.json / .itvrc.json (#22)', () =>
         commandTimeoutMs: 60_000,
         targetUrl: 'http://127.0.0.1:4173',
         lang: 'en',
-        skipStations: ['e2e-browser', 'invalid-station', 'e2e-browser']
+        skipStations: ['e2e-browser', 'invalid-station', 'e2e-browser'],
+        failOnSkipReasons: ['TOOL_NOT_FOUND', 'invalid', 42, 'TOOL_NOT_FOUND']
       }),
       'utf8'
     );
@@ -60,7 +62,8 @@ describe('Configuración declarativa itv.config.json / .itvrc.json (#22)', () =>
       commandTimeoutMs: 60_000,
       targetUrl: 'http://127.0.0.1:4173',
       lang: 'en',
-      skipStations: ['e2e-browser']
+      skipStations: ['e2e-browser'],
+      failOnSkipReasons: ['TOOL_NOT_FOUND']
     });
   });
 
@@ -123,6 +126,9 @@ describe('Configuración declarativa itv.config.json / .itvrc.json (#22)', () =>
     const runner = new RunItvInspection(stations, dummyExecutor);
     const report = await runner.execute({ repoPath: dir, slowMotionMs: 0 });
 
+    expect(report.schemaVersion).toBe('1.0.0');
+    expect(report.blocksPush).toBe(false);
+    expect(report.blockingSkips).toBeUndefined();
     expect(capturedMinCoverage).toBe(88);
     expect(e2eRan).toBe(false);
     expect(report.stations[0]?.skipReasonCode).toBeUndefined();
@@ -185,5 +191,137 @@ describe('Configuración declarativa itv.config.json / .itvrc.json (#22)', () =>
       rawOutput: ''
     });
     expect(passWithCode.skipReasonCode).toBeUndefined();
+  });
+});
+
+describe('Política failOnSkipReasons (#34)', () => {
+  it('no mezcla la política del archivo principal con la de reserva', async () => {
+    const dir = await makeTempDir('itv-precedence-');
+    const primary = path.join(dir, 'itv.config.json');
+    await writeFile(primary, JSON.stringify({ failOnSkipReasons: [] }));
+    await writeFile(path.join(dir, '.itvrc.json'), JSON.stringify({ failOnSkipReasons: ['CONFIG_SKIPPED'] }));
+    const first = await loadRepoItvConfig(dir);
+    expect(first.sourceFile).toBe('itv.config.json');
+    expect(first.config.failOnSkipReasons ?? []).toEqual([]);
+
+    await writeFile(primary, '{');
+    const fallback = await loadRepoItvConfig(dir);
+    expect(fallback.sourceFile).toBe('.itvrc.json');
+    expect(fallback.config.failOnSkipReasons).toEqual(['CONFIG_SKIPPED']);
+  });
+
+  const configured: StationRunner = {
+    metadata: STATION_CATALOG['static-types'],
+    async run() {
+      throw new Error('skipStations debe omitir esta estación');
+    }
+  };
+  const missingTool: StationRunner = {
+    metadata: STATION_CATALOG['e2e-browser'],
+    async run() {
+      return createStationResult({
+        metadata: this.metadata,
+        command: 'playwright',
+        status: 'skipped',
+        skipReasonCode: 'TOOL_NOT_FOUND',
+        durationMs: 0,
+        summary: 'Falta Playwright',
+        rawOutput: ''
+      });
+    }
+  };
+
+  async function inspect(stations: StationRunner[], failOnSkipReasons: unknown) {
+    const dir = await makeTempDir('itv-policy-');
+    await writeFile(
+      path.join(dir, '.itvrc.json'),
+      JSON.stringify({ skipStations: ['static-types'], failOnSkipReasons })
+    );
+    return new RunItvInspection(stations, dummyExecutor).execute({ repoPath: dir, slowMotionMs: 0 });
+  }
+
+  it.each([
+    { order: 'config → herramienta', stations: [configured, missingTool] },
+    { order: 'herramienta → config', stations: [missingTool, configured] }
+  ])('bloquea solo por TOOL_NOT_FOUND en orden $order', async ({ stations }) => {
+    const report = await inspect(stations, ['TOOL_NOT_FOUND']);
+    expect(report.verdict).toBe('DESFAVORABLE');
+    expect(report.blocksPush).toBe(true);
+    expect(report.blockingSkips).toEqual([
+      { stationId: 'e2e-browser', skipReasonCode: 'TOOL_NOT_FOUND' }
+    ]);
+    expect(report.summary).toMatchObject({ skipped: 2, failed: 0 });
+    expect(report.scope?.evaluatedStations).toBe(0);
+  });
+
+  it('informa de todas las coincidencias sin duplicarlas', async () => {
+    const report = await inspect([configured, missingTool], [
+      'CONFIG_SKIPPED', 'TOOL_NOT_FOUND', 'CONFIG_SKIPPED'
+    ]);
+    expect(report.blockingSkips).toEqual([
+      { stationId: 'static-types', skipReasonCode: 'CONFIG_SKIPPED' },
+      { stationId: 'e2e-browser', skipReasonCode: 'TOOL_NOT_FOUND' }
+    ]);
+  });
+
+  it.each([
+    { policy: undefined },
+    { policy: [] },
+    { policy: ['NO_SUITE_CONFIGURED'] },
+    { policy: ['invalid'] },
+    { policy: 'TOOL_NOT_FOUND' }
+  ])('no bloquea sin coincidencia válida ($policy)', async ({ policy }) => {
+    const report = await inspect([configured, missingTool], policy);
+    expect(report.verdict).toBe('APTO');
+    expect(report.blocksPush).toBe(false);
+    expect(report.blockingSkips).toBeUndefined();
+  });
+});
+
+describe('CLI · failOnSkipReasons', () => {
+  const reason = 'failOnSkipReasons: static-types (CONFIG_SKIPPED)';
+
+  async function runCli(flags: string[], policy: string[] = ['CONFIG_SKIPPED']) {
+    const dir = await makeTempDir('itv-cli-policy-');
+    await writeFile(
+      path.join(dir, 'itv.config.json'),
+      JSON.stringify({ skipStations: ['static-types'], failOnSkipReasons: policy })
+    );
+    return new SafeCommandExecutor().run(
+      process.execPath,
+      ['--import', 'tsx', 'src/interfaces/cli/index.ts', dir, '--fast', ...flags],
+      { cwd: process.cwd(), timeoutMs: 20_000 }
+    );
+  }
+
+  it('explica el bloqueo en texto y devuelve 1', async () => {
+    const result = await runCli([]);
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toContain(reason);
+  });
+
+  it('devuelve 1 con JSON válido, versionado y sin mensajes adicionales', async () => {
+    const result = await runCli(['--json']);
+    expect(result.exitCode).toBe(1);
+    const report = JSON.parse(result.stdout);
+    expect(report).toMatchObject({
+      schemaVersion: '1.0.0', verdict: 'DESFAVORABLE', blocksPush: true, summary: { failed: 0 }
+    });
+    expect(report.blockingSkips).toEqual([
+      { stationId: 'static-types', skipReasonCode: 'CONFIG_SKIPPED' }
+    ]);
+  });
+
+  it('mantiene SARIF válido y explica el código 1 por stderr', async () => {
+    const result = await runCli(['--sarif']);
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout).version).toBe('2.1.0');
+    expect(result.stderr).toContain(reason);
+  });
+
+  it('devuelve 0 si no hay coincidencias', async () => {
+    const result = await runCli(['--json'], ['TOOL_NOT_FOUND']);
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).not.toHaveProperty('blockingSkips');
   });
 });
