@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { exportReportAsMarkdown } from '../../application/ExportReportMarkdown.js';
 import { exportReportAsSarifJson } from '../../application/ExportReportSarif.js';
+import { formatDomainAuditBriefAsMarkdown } from '../../application/FormatDomainAuditMarkdown.js';
 import { initPrePushHook } from '../../application/InitPrePushHook.js';
+import { prepareDomainAuditBrief } from '../../application/PrepareDomainAuditBrief.js';
 import { RunItvInspection } from '../../application/RunItvInspection.js';
 import { getCoreLabels, getLocalizedStationName, type SupportedLang } from '../../domain/i18n.js';
 import type { InspectionEvent, StationStatus } from '../../domain/types.js';
@@ -52,6 +54,8 @@ Opciones:
   --markdown, --md     Imprime el informe de evidencia en Markdown
   --sarif              Exporta hallazgos en formato SARIF 2.1.0 (GitHub Code Scanning)
   --mcp                Inicia el servidor MCP Stdio (+ MCP App embebida)
+  --domain-brief       Genera brief de auditoría de invariantes de dominio (alias: --logic-brief, audit-brief <ruta>)
+  --diff-base <ref>    Referencia Git opcional para priorizar cambios en --domain-brief (ej. main)
   --init-hook          Instala el hook portable .githooks/pre-push en el repositorio
   --force              Sobrescribe .githooks/pre-push si ya existe (junto con --init-hook)
   --lang <es|en>       Idioma de salida para CLI y Markdown (default: es)
@@ -72,6 +76,27 @@ async function main(): Promise<void> {
   }
 
   const executor = new SafeCommandExecutor();
+  if (options.domainBrief) {
+    try {
+      const brief = await prepareDomainAuditBrief({
+        repoPath: options.repoPath,
+        lang: options.lang,
+        executor,
+        ...(options.diffBase ? { diffBase: options.diffBase } : {})
+      });
+      if (options.format === 'json') {
+        console.log(JSON.stringify(brief, null, 2));
+      } else {
+        console.log(formatDomainAuditBriefAsMarkdown(brief));
+      }
+      process.exitCode = 0;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${ANSI.red}Error generando brief de dominio:${ANSI.reset} ${msg}`);
+      process.exitCode = 2;
+    }
+    return;
+  }
   if (options.initHook) {
     const result = await initPrePushHook(options.repoPath, executor, options.force);
     console.log(result.created ? `${ANSI.green}✔ ${result.message}${ANSI.reset}` : `${ANSI.yellow}▲ ${result.message}${ANSI.reset}`);

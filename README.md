@@ -160,6 +160,8 @@ Antes de cualquier `git push` a `main`, creación de tag estable o despliegue a 
 | `run_itv` | Ejecuta las 7 estaciones sobre `repoPath`, renderiza la **cabina visual interactiva** en Antigravity (`ui://itv-calidad/app.html`) con toggle opcional **Compliance UE** y devuelve el reporte estructurado (`json` o `markdown`, con `minCoverage`, `targetUrl` y `compliance: ["eu"]` opcionales). |
 | `get_security_checklist` | Ejecuta la Estación 4 y devuelve el Checklist OWASP ASVS Nivel 1 / RGPD Art. 32. |
 | `list_itv_stations` | Lista las 7 estaciones y su guía técnica sin ejecutar comandos. |
+| `prepare_domain_invariant_audit` | Genera en solo lectura un brief determinista (0 API keys) de invariantes de dominio, runner de tests detectado y propuestas de pruebas adversarias (`es`/`en`). |
+| `audit_domain_invariants` *(MCP Prompt)* | Guía al agente paso a paso para diseñar y ejecutar pruebas sintéticas adversarias en el runner nativo y reportar solo fallos reproducidos (`Entrada -> Esperado -> Obtenido -> Determinismo`). |
 | `itv-pre-push-gate` *(MCP Prompt + Resource)* | Entrega la skill oficial `SKILL.md` directamente desde el servidor MCP (`skill://itv-calidad/itv-pre-push-gate/SKILL.md` y prompt `/itv-calidad:itv-pre-push-gate` en Claude Code, VS Code, Cursor y Antigravity). |
 
 ---
@@ -198,6 +200,10 @@ npm run itv -- /ruta/a/tu/proyecto --sarif > itv-evidencia.sarif
 
 # (Opcional) Activar perfil técnico Compliance UE (RGPD · EU AI Act · LSSI-CE · EAA) — apagado por defecto
 npm run itv -- /ruta/a/tu/proyecto --fast --compliance eu
+
+# (Opcional) Generar brief de auditoría de invariantes de dominio en solo lectura (0 API keys)
+npm run itv -- /ruta/a/tu/proyecto --domain-brief
+npm run itv -- /ruta/a/tu/proyecto --domain-brief --json --diff-base main
 ```
 
 El informe `--json` incluye `"schemaVersion": "1.0.0"`. Para bloquear la CI si una estación omite una comprobación por falta de una suite de pruebas, añade esta regla a `itv.config.json` o `.itvrc.json`.
@@ -342,6 +348,7 @@ npm run itv -- . --fast # Auto-inspección 7/7 de la propia ITV
 - [docs/adr/ADR-002-checklist-diligencia-debida-seguridad.md](docs/adr/ADR-002-checklist-diligencia-debida-seguridad.md) — Checklist de Tranquilidad / Diligencia Debida.
 - [docs/adr/ADR-003-estacion-7-sonar-observabilidad.md](docs/adr/ADR-003-estacion-7-sonar-observabilidad.md) — Estación 7: Calidad Sonar y Observabilidad (Sentry).
 - [docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md](docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md) — Estación 4: Cumplimiento legal, licencias, PII y atribución de fuentes.
+- [docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md](docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md) — Auditoría guiada de invariantes de dominio y pruebas adversarias (0 API keys).
 
 ---
 
