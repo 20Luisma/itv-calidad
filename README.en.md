@@ -22,7 +22,7 @@ npx -y itv-calidad . --fast --lang en
 Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**) and checks **syntax, static types, tests, leaked secrets, dependency CVEs, WCAG accessibility, and code health** before you push. **Never modifies or deletes any file.**
 
 - 🧩 **Prefer a visual sidebar in your IDE?** [Install on VS Code](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Install on Cursor / Windsurf / Antigravity](https://open-vsx.org/extension/20luisma/itv-calidad-vscode)
-- 🤖 **Using AI agents (MCP) or GitHub Actions?** Add `npx -y itv-calidad --mcp` or `uses: 20Luisma/itv-calidad@v1.7.0`.
+- 🤖 **Using AI agents (MCP) or GitHub Actions?** Add `npx -y itv-calidad --mcp` or `uses: 20Luisma/itv-calidad@v1.12.0`.
 
 ![Live demo of the ITV de Código VS Code sidebar extension (7 stations + traffic light + findings tree)](docs/assets/itv-vscode-demo.gif)
 
@@ -34,7 +34,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 | **Visual traffic-light sidebar in your IDE** | **VS Code / Open VSX Extension** | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Open VSX](https://open-vsx.org/extension/20luisma/itv-calidad-vscode) |
 | **Have your AI agent run it before pushing** | **MCP Server + MCP App** | `npx -y itv-calidad --mcp` ([setup guide](#option-1--interactive-mcp-app--mcp-server-antigravity-cursor-claude-code)) |
 | **Block bad `git push` automatically** | **Portable `pre-push` hook (0 tokens)** | `npx -y itv-calidad --init-hook` |
-| **Post sticky reports on Pull Requests** | **Official GitHub Action** | `uses: 20Luisma/itv-calidad@v1.7.0` |
+| **Post sticky reports on Pull Requests** | **Official GitHub Action** | `uses: 20Luisma/itv-calidad@v1.12.0` |
 | **Run isolated in a read-only container (`:ro`)** | **Docker Image (GHCR)** | `docker run --rm -v "$PWD":/repo:ro ghcr.io/20luisma/itv-calidad /repo --fast --lang en` |
 | **Install as an Agent Skill (Claude · Codex · Gemini)** | **Agent Skill (`SKILL.md`)** | `npx skills add 20Luisma/itv-calidad` |
 
@@ -50,6 +50,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 - **Generates a Security Due-Diligence Checklist** (based on OWASP ASVS Level 1 and GDPR Art. 32 technical controls) with timestamped **Markdown (`.md`), JSON (`.json`), and SARIF 2.1.0 (`.sarif`) evidence export**.
 - **Optional EU Technical Compliance Profile (`--compliance eu`, off by default):** available across CLI, `itv.config.json`, GitHub Action, and via a synced checkbox in the **VS Code Extension, MCP App, and Local Web Dashboard**; adds non-blocking orientative warnings (`warn`) for third-party trackers without CMP (**GDPR / ePrivacy**), PII forms without privacy notice (**GDPR**), AI SDKs in web UIs without transparency notice (**EU AI Act**), and payment gateways without legal links (**LSSI-CE**), pairing **EAA** with Station 6 (WCAG 2.1 AA).
 - **Local legal, license & PII checks (Station 4, Issue #36):** 100% local and offline, emitted as non-blocking warnings (`OBSERVACIONES`) by default (configurable via `legalChecks` in `itv.config.json`: `enabled`, `requireLegalFiles`, `failOnFindings`): checks for `LICENSE` and `SECURITY.md`, flags strong copyleft (`AGPL`/`GPL`) runtime dependencies in `package-lock.json` / `composer.lock` for permissive or proprietary projects, scans for accidental PII (Spanish DNI/NIE with modulo-23 checksum, non-reserved email addresses, and `+34` phone numbers), and checks for visible source attribution when official public datasets are consumed. *Technical due-diligence check only — does not constitute formal legal advice.*
+- **Guided domain invariant audit (`--domain-brief` / MCP `prepare_domain_invariant_audit`, Issue #39):** generates a read-only, zero-API-key deterministic brief (prioritized `git diff` and domain files, 5 business-logic risk heuristics, detected native test runner, and `Input -> Expected -> Actual -> Determinism` template) so your IDE agent writes and runs reproducible adversarial regression tests without slowing down the `pre-push` hook.
 - **Embedded interactive cockpit inside your IDE (MCP App & VS Code Extension):** dark-mode traffic light, animated station scan, jump-to-file/line findings tree, encrypted `SecretStorage` integrations panel, and one-click *"Fix with agent"* prompt.
 
 ### What it does NOT do (full transparency)
@@ -223,9 +224,9 @@ Install the native sidebar extension with a dedicated shield icon in the Activit
 - **Build & install local `.vsix` (Antigravity, Cursor, Windsurf, VS Code):**
   ```bash
   npm run build:vscode
-  # Outputs: dist/itv-calidad-vscode-1.3.0.vsix
+  # Outputs: dist/itv-calidad-vscode-1.12.0.vsix
   ```
-  Then in your IDE: `Cmd/Ctrl + Shift + P` → **Install from VSIX…** → select `dist/itv-calidad-vscode-1.3.0.vsix`.
+  Then in your IDE: `Cmd/Ctrl + Shift + P` → **Install from VSIX…** → select `dist/itv-calidad-vscode-1.12.0.vsix`.
 
 ---
 

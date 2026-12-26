@@ -22,7 +22,7 @@ npx -y itv-calidad . --fast
 Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flutter/Dart**) y revisa **sintaxis, tipos, tests, secretos filtrados, CVEs, accesibilidad y deuda técnica** antes de subir código a Git. **Nunca modifica ni borra tus archivos.**
 
 - 🧩 **¿Prefieres botones en tu editor?** [Instalar en VS Code](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Instalar en Cursor / Windsurf / Antigravity](https://open-vsx.org/extension/20luisma/itv-calidad-vscode)
-- 🤖 **¿Usas agentes IA (MCP) o GitHub Actions?** Configúralo en 1 línea con `npx -y itv-calidad --mcp` o `uses: 20Luisma/itv-calidad@v1.7.0`.
+- 🤖 **¿Usas agentes IA (MCP) o GitHub Actions?** Configúralo en 1 línea con `npx -y itv-calidad --mcp` o `uses: 20Luisma/itv-calidad@v1.12.0`.
 
 ![Demo en vivo de la extensión de barra lateral ITV de Código (7 estaciones + semáforo + árbol de hallazgos)](docs/assets/itv-vscode-demo.gif)
 
@@ -34,7 +34,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 | **Botón visual en la barra lateral de tu IDE** | **Extensión VS Code / Open VSX** | [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Open VSX](https://open-vsx.org/extension/20luisma/itv-calidad-vscode) |
 | **Que tu agente IA lo ejecute antes de pushear** | **Servidor MCP + MCP App** | `npx -y itv-calidad --mcp` ([ver guía](#opción-1--mcp-app-interactiva-y-servidor-mcp-antigravity-cursor-claude-code)) |
 | **Frenar cada `git push` automáticamente** | **Hook `pre-push` (0 tokens)** | `npx -y itv-calidad --init-hook` |
-| **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.7.0` |
+| **Comentar el semáforo en cada Pull Request** | **GitHub Action oficial** | `uses: 20Luisma/itv-calidad@v1.12.0` |
 | **Auditar en contenedor aislado (`:ro`)** | **Imagen Docker (GHCR)** | `docker run --rm -v "$PWD":/repo:ro ghcr.io/20luisma/itv-calidad /repo --fast` |
 | **Instalar como Agent Skill (Claude · Codex · Gemini)** | **Agent Skill (`SKILL.md`)** | `npx skills add 20Luisma/itv-calidad` |
 
@@ -50,6 +50,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 - **Genera un Checklist de Tranquilidad / Diligencia Debida en Seguridad** (basado en OWASP ASVS Nivel 1 y medidas técnicas del Art. 32 RGPD) y te permite **exportar la evidencia fechada en Markdown (`.md`), JSON (`.json`) o SARIF 2.1.0 (`.sarif`)**.
 - **Perfil opcional de Compliance Técnico UE (`--compliance eu`, apagado por defecto):** disponible en CLI, `itv.config.json`, GitHub Action y mediante checkbox en la **Extensión VS Code, MCP App y Dashboard Web**; añade avisos orientativos (`warn`, nunca bloqueantes) para trackers sin CMP (**RGPD / ePrivacy**), formularios con datos personales sin privacidad (**RGPD**), integraciones de IA en vistas web sin aviso de transparencia (**EU AI Act**) y pasarelas de pago sin aviso legal (**LSSI-CE**), enlazando **EAA** con la Estación 6 (WCAG 2.1 AA).
 - **Controles locales de cumplimiento legal, licencias y PII (Estación 4, Issue #36):** 100 % locales y sin red, en modo `OBSERVACIONES` por defecto (configurables vía `legalChecks` en `itv.config.json` con `enabled`, `requireLegalFiles` y `failOnFindings`): verifica presencia de `LICENSE` y `SECURITY.md`, detecta licencias copyleft fuertes (`AGPL`/`GPL`) en dependencias de ejecución de `package-lock.json` y `composer.lock` en proyectos permisivos/propietarios, escanea PII accidental (DNI/NIE con dígito de control módulo 23, correos fuera de dominios reservados y teléfonos `+34`) y recuerda atribuir fuentes al consumir datasets públicos oficiales. *Verificación técnica de diligencia debida: no sustituye asesoramiento jurídico formal.*
+- **Auditoría guiada de invariantes de dominio (`--domain-brief` / MCP `prepare_domain_invariant_audit`, Issue #39):** genera en solo lectura y con **0 API keys** un brief determinista (archivos priorizados desde `git diff` y dominio, 5 heurísticas de riesgo de negocio, runner de tests detectado y plantilla `Entrada -> Esperado -> Obtenido -> Determinismo`) para que tu agente IDE escriba y ejecute pruebas adversarias reproducibles sin ralentizar el hook `pre-push`.
 - **Cabina visual embebida en tu IDE (MCP App):** al ejecutar `run_itv` en Antigravity, se renderiza directo en el chat (y en el panel lateral **`+`**) una cabina dark interactiva con semáforo LED, escaneo animado, detalle por estación, re-escaneo en 1 clic y botón **"Arreglar con agente"**.
 
 ### Lo que NO hace (transparencia ante todo)
@@ -236,9 +237,9 @@ Además del MCP App, puedes instalar la **extensión nativa de barra lateral** (
 - **Compilar e instalar el `.vsix` local (Antigravity, Cursor, Windsurf, VS Code):**
   ```bash
   npm run build:vscode
-  # Genera: dist/itv-calidad-vscode-1.3.0.vsix
+  # Genera: dist/itv-calidad-vscode-1.12.0.vsix
   ```
-  Luego en tu IDE: `Cmd/Ctrl + Shift + P` → **Install from VSIX…** → selecciona `dist/itv-calidad-vscode-1.3.0.vsix`.
+  Luego en tu IDE: `Cmd/Ctrl + Shift + P` → **Install from VSIX…** → selecciona `dist/itv-calidad-vscode-1.12.0.vsix`.
 
 ---
 
