@@ -4,6 +4,7 @@ import type { SupportedLang } from '../../domain/i18n.js';
 interface RiskSignalPattern {
   readonly label: string;
   readonly regex: RegExp;
+  readonly useStrippedCode?: boolean;
 }
 
 interface RiskRule {
@@ -37,7 +38,11 @@ const DOMAIN_RISK_RULES: readonly RiskRule[] = [
         label: 'aggregate-ops',
         regex: /\b(sum|count|total|aggregate|groupBy|dedup|deduplicate|unique|histogram|tally)\b/i
       },
-      { label: 'sql-group-join', regex: /\b(GROUP\s+BY|JOIN)\b/i },
+      {
+        label: 'sql-group-join',
+        regex:
+          /\b(?:GROUP\s+BY|(?:INNER|LEFT|RIGHT|FULL|CROSS)\s+JOIN|JOIN\s+[a-zA-Z_][\w.]*\s+(?:AS\s+\w+\s+)?ON\b)/i
+      },
       { label: 'set-map', regex: /\bnew\s+(Set|Map)\b/ },
       { label: 'accumulator-plus-eq', regex: /\+=/ },
       { label: 'nested-loops', regex: /for\s*\([^)]*\)\s*\{[\s\S]{0,400}for\s*\(/ }
@@ -52,7 +57,11 @@ const DOMAIN_RISK_RULES: readonly RiskRule[] = [
         label: 'currency-math',
         regex: /\b(Decimal|BigNumber|cents|centavos|currency|price|precio|amount|subtotal|tax|iva|discount|fee)\b/i
       },
-      { label: 'division', regex: /\/\s*[a-zA-Z_$]/ },
+      {
+        label: 'division',
+        regex: /(?<![:/.\w])[a-zA-Z0-9_)\]]\s+\/\s+[a-zA-Z0-9_(]/,
+        useStrippedCode: true
+      },
       {
         label: 'dates-timezones',
         regex: /\b(new\s+Date|Date\.parse|toISOString|UTC|timezone|tz|getMonth|setHours|dayjs|luxon|date-fns|datetime|timedelta|DateTimeImmutable)\b/i
@@ -87,7 +96,7 @@ const DOMAIN_RISK_RULES: readonly RiskRule[] = [
       { label: 'zero-fallback', regex: /(?:\?\?|\|\|)\s*0\b/ },
       { label: 'unsafe-any', regex: /\bas\s+any\b/ },
       { label: 'nan-infinity', regex: /\b(Number\.isNaN|isNaN|Infinity|NaN)\b/ },
-      { label: 'nullish-literals', regex: /\b(null|undefined|None|nil)\b/ }
+      { label: 'non-null-assertion', regex: /[a-zA-Z0-9_)\]]!\./ }
     ]
   }
 ];
@@ -201,6 +210,14 @@ function buildCopy(
   return { invariant: entry[0], proposal: entry[1] };
 }
 
+function stripCommentsAndImports(content: string): string {
+  return content
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*import\b/.test(line))
+    .map((line) => line.replace(/(^|\s)(?:\/\/|#).*$/, '$1'))
+    .join('\n');
+}
+
 export function classifyDomainFileRisks(
   _relativePath: string,
   content: string,
@@ -208,10 +225,11 @@ export function classifyDomainFileRisks(
 ): DomainRiskMatch[] {
   const matches: DomainRiskMatch[] = [];
   const radiusMeters = extractNumericRadiusMeters(content);
+  const strippedContent = stripCommentsAndImports(content);
 
   for (const rule of DOMAIN_RISK_RULES) {
     const signals = rule.patterns
-      .filter((pattern) => pattern.regex.test(content))
+      .filter((pattern) => pattern.regex.test(pattern.useStrippedCode ? strippedContent : content))
       .map((pattern) => pattern.label);
 
     if (signals.length === 0) continue;

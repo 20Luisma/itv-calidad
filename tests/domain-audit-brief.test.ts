@@ -138,6 +138,30 @@ export async function settleOrder(req: { params: { id: string } }, userId: strin
     );
   });
 
+  it('avoids false positives on imports, comments, path.join, and normal null/undefined types', () => {
+    const cleanCode = `
+import path from 'node:path';
+import { something } from '../domain/types.js';
+// comment mentioning a / b and ratio
+export function label(a: string | null): string | undefined {
+  return path.join(a ?? 'x', ['es', 'en'].join('/'));
+}
+`;
+    expect(classifyDomainFileRisks('src/helper.ts', cleanCode, 'es')).toEqual([]);
+
+    const realSql = 'SELECT * FROM orders LEFT JOIN items ON orders.id = items.order_id';
+    const sqlRisks = classifyDomainFileRisks('src/repo.ts', realSql, 'es');
+    expect(sqlRisks.find((r) => r.category === 'aggregation-double-count')?.signals).toContain(
+      'sql-group-join'
+    );
+
+    const nonNull = 'export function getId(user?: { id: string }) { return user!.id; }';
+    const nnRisks = classifyDomainFileRisks('src/user.ts', nonNull, 'es');
+    expect(nnRisks.find((r) => r.category === 'null-error-handling')?.signals).toContain(
+      'non-null-assertion'
+    );
+  });
+
   it('detects native test runners across Node (Jest), Python (pytest), PHP (phpunit), Go, and Flutter', async () => {
     const jestRepo = await makeTempRepo('itv-jest-');
     await writeRepoFile(
