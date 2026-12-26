@@ -4,6 +4,15 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-26
+
+### Added
+- **Guided Read-Only Domain Invariant Audit (`0 API keys`, `ADR-005`):** (#39, #40) Adds a decoupled, 100% deterministic read-only audit brief that delegates adversarial regression testing to the user's IDE agent via MCP without touching or slowing down the 7-station `pre-push` gate:
+  - **Pure domain & templates:** `src/domain/domainAudit.ts` (`schemaVersion: "1.0.0"`, `readOnly: true`) and `src/domain/domainAuditTemplates.ts` (`Input -> Expected -> Actual -> Determinism` / `Entrada -> Esperado -> Obtenido -> Determinismo`).
+  - **Deterministic risk classifier:** `src/infrastructure/scanners/DomainRiskClassifier.ts` covering 5 business-logic risk categories (`geospatial-proximity`, `aggregation-double-count`, `rounding-division-dates`, `authorization-idor`, `null-error-handling`), including automatic 3-point overlap double-counting synthetic proposals (e.g., 18 m radius → 15 m / 15 m / 20 m) and false-positive filtering for imports, comments, `path.join`, and normal TypeScript null unions.
+  - **Multi-stack context & runner detection:** `src/application/PrepareDomainAuditBrief.ts` (prioritizes `git diff --name-only` with validated `diffBase`, domain directories, and read limits) and `src/application/DetectTestRunner.ts` (Vitest, Jest, Node Test Runner, pytest, PHPUnit, `go test`, Flutter/Dart Test, `dotnet test`).
+  - **MCP & CLI interfaces:** read-only MCP tool `prepare_domain_invariant_audit` (`readOnlyHint: true`), guided MCP prompt `audit_domain_invariants`, and CLI `--domain-brief` (aliases `--logic-brief` and `audit-brief <path>`) with `--json`, `--markdown`, `--lang es|en`, and `--diff-base <ref>`.
+
 ## [1.11.0] - 2026-12-21
 
 ### Added
