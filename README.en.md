@@ -160,6 +160,8 @@ Before any `git push` to `main`, stable tag creation, or production deployment:
 | `run_itv` | Runs all 7 stations on `repoPath`, renders the embedded MCP App cockpit (`ui://itv-calidad/app.html`) with an optional **EU Compliance** toggle, and returns structured JSON or Markdown (`minCoverage`, `targetUrl`, and `compliance: ["eu"]` optional). |
 | `get_security_checklist` | Runs Station 4 and returns the OWASP ASVS Level 1 / GDPR Art. 32 due-diligence checklist. |
 | `list_itv_stations` | Lists all 7 stations and their technical scope without executing commands. |
+| `prepare_domain_invariant_audit` | Generates a read-only deterministic domain invariant audit brief (0 API keys) with prioritized files, detected native test runner, and adversarial test proposals (`es`/`en`). |
+| `audit_domain_invariants` *(MCP Prompt)* | Guides the agent step by step to write and run deterministic adversarial tests in the native test runner and report only reproduced failures (`Input -> Expected -> Actual -> Determinism`). |
 | `itv-pre-push-gate` *(MCP Prompt + Resource)* | Serves the official `SKILL.md` workflow directly from the MCP server (`skill://itv-calidad/itv-pre-push-gate/SKILL.md` and `/itv-calidad:itv-pre-push-gate` prompt in Claude Code, VS Code, Cursor, and Antigravity). |
 
 ---
@@ -185,6 +187,10 @@ npm run itv -- /path/to/your/project --sarif > itv-evidence.sarif
 
 # (Optional) Enable opt-in EU technical compliance profile (GDPR · EU AI Act · LSSI-CE · EAA) — off by default
 npm run itv -- /path/to/your/project --fast --compliance eu
+
+# (Optional) Generate a read-only domain invariant audit brief (0 API keys)
+npm run itv -- /path/to/your/project --domain-brief --lang en
+npm run itv -- /path/to/your/project --domain-brief --json --diff-base main --lang en
 ```
 
 The `--json` report includes `"schemaVersion": "1.0.0"`. To block CI when a station skips a check because no test suite is configured, add this policy to `itv.config.json` or `.itvrc.json`.
@@ -288,6 +294,7 @@ npm run itv -- . --fast # 7/7 self-inspection
 - [AGENTS.md](AGENTS.md) — Engineering protocol and project contracts.
 - [SECURITY.md](SECURITY.md) — Safe execution policy and threat model for trusted repositories.
 - [docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md](docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md) — Station 4: Local legal, license, PII, and dataset attribution checks.
+- [docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md](docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md) — Guided domain invariant audit brief and adversarial regression testing (0 API keys).
 
 ---
 

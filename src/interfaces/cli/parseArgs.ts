@@ -12,8 +12,10 @@ export interface CliOptions {
   readonly startMcp: boolean;
   readonly initHook: boolean;
   readonly force: boolean;
+  readonly domainBrief: boolean;
   readonly lang: SupportedLang;
   readonly targetUrl?: string;
+  readonly diffBase?: string;
   readonly compliance?: readonly ComplianceProfile[];
 }
 
@@ -26,11 +28,19 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
   let startMcp = false;
   let initHook = false;
   let force = false;
+  let domainBrief = false;
   let lang: SupportedLang = 'es';
   let targetUrl: string | undefined;
+  let diffBase: string | undefined;
   let compliance: ComplianceProfile[] | undefined;
 
-  for (let i = 0; i < argv.length; i += 1) {
+  const startIndex = argv[0] === 'audit-brief' ? 1 : 0;
+  if (startIndex === 1) {
+    domainBrief = true;
+    slowMotionMs = 0;
+  }
+
+  for (let i = startIndex; i < argv.length; i += 1) {
     const arg = argv[i] ?? '';
     if (arg === '--help' || arg === '-h') {
       showHelp = true;
@@ -40,6 +50,12 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
       initHook = true;
     } else if (arg === '--force') {
       force = true;
+    } else if (arg === '--domain-brief' || arg === '--logic-brief') {
+      domainBrief = true;
+      slowMotionMs = 0;
+    } else if (arg === '--diff-base' && argv[i + 1]) {
+      diffBase = argv[i + 1]?.trim();
+      i += 1;
     } else if (arg === '--lang' && argv[i + 1]) {
       lang = resolveLang(argv[i + 1]);
       i += 1;
@@ -94,8 +110,10 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
     startMcp,
     initHook,
     force,
+    domainBrief,
     lang,
     ...(targetUrl ? { targetUrl } : {}),
+    ...(diffBase ? { diffBase } : {}),
     ...(compliance && compliance.length > 0 ? { compliance } : {})
   };
 }

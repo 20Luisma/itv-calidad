@@ -6,6 +6,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
+  handleAuditDomainInvariantsPrompt,
+  handlePrepareDomainInvariantAudit
+} from './domainAuditHandlers.js';
+import {
   handleListStations,
   handlePrePushGatePrompt,
   handleReadPrePushSkillResource,
@@ -175,6 +179,50 @@ server.registerTool(
     }
   },
   async (args) => handleSecurityChecklist(args)
+);
+
+server.registerTool(
+  'prepare_domain_invariant_audit',
+  {
+    title: 'Preparar Auditoría de Invariantes de Dominio',
+    description:
+      'Genera de forma determinista y en solo lectura un brief de auditoría de invariantes de dominio (archivos priorizados, heurísticas de riesgo, runner de tests nativo y plantilla reproducible) sin invocar LLMs ni requerir API keys.',
+    inputSchema: {
+      repoPath: z.string().min(1).describe('Ruta absoluta al repositorio local a analizar'),
+      lang: z.enum(['es', 'en']).optional().describe('Idioma de salida: es (default) o en'),
+      format: z.enum(['json', 'markdown']).optional().describe('Formato de salida: json (default) o markdown'),
+      maxFiles: z.number().int().min(1).max(30).optional().describe('Límite máximo de archivos priorizados a inspeccionar'),
+      maxBytesPerFile: z
+        .number()
+        .int()
+        .min(1024)
+        .max(131072)
+        .optional()
+        .describe('Límite máximo de bytes leídos por archivo'),
+      diffBase: z.string().optional().describe('Referencia Git opcional para priorizar cambios (ej. main)')
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false
+    }
+  },
+  async (args) => handlePrepareDomainInvariantAudit(args)
+);
+
+server.registerPrompt(
+  'audit_domain_invariants',
+  {
+    title: 'Audit Domain Invariants (Adversarial)',
+    description:
+      'Guide the agent step by step to write deterministic adversarial tests for domain invariants using the native test runner (0 API keys).',
+    argsSchema: {
+      repoPath: z.string().optional().describe('Absolute path to the repository to audit (optional)'),
+      lang: z.enum(['es', 'en']).optional().describe('Language for the guided prompt: es (default) or en')
+    }
+  },
+  async (args) => handleAuditDomainInvariantsPrompt(args)
 );
 
 async function main(): Promise<void> {
