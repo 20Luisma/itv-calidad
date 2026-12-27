@@ -1,3 +1,4 @@
+import type { DataInvariantsReport } from './dataInvariants.js';
 import type {
   ExternalIntegrationLink,
   Finding,
@@ -45,14 +46,19 @@ export function buildInspectionSummary(stations: readonly StationResult[]): Insp
   };
 }
 
-export function resolveVerdict(summary: InspectionSummary, hasBlockingSkips = false): {
+export function resolveVerdict(
+  summary: InspectionSummary,
+  hasBlockingSkips = false,
+  hasDataInvariantFailure = false,
+  hasDataInvariantWarning = false
+): {
   verdict: InspectionVerdict;
   blocksPush: boolean;
 } {
-  if (summary.failed > 0 || hasBlockingSkips) {
+  if (summary.failed > 0 || hasBlockingSkips || hasDataInvariantFailure) {
     return { verdict: 'DESFAVORABLE', blocksPush: true };
   }
-  if (summary.warned > 0) {
+  if (summary.warned > 0 || hasDataInvariantWarning) {
     return { verdict: 'APTO_CON_OBSERVACIONES', blocksPush: false };
   }
   return { verdict: 'APTO', blocksPush: false };
@@ -122,6 +128,7 @@ export function buildInspectionReport(params: {
   stack: RepoStack;
   stations: readonly StationResult[];
   failOnSkipReasons?: readonly SkipReasonCode[];
+  dataInvariants?: DataInvariantsReport;
 }): InspectionReport {
   const summary = buildInspectionSummary(params.stations);
   // La política afecta al veredicto, sin contar las omisiones como pruebas ejecutadas.
@@ -130,7 +137,12 @@ export function buildInspectionReport(params: {
       ? [{ stationId: id, skipReasonCode }]
       : []
   );
-  const { verdict, blocksPush } = resolveVerdict(summary, blockingSkips.length > 0);
+  const { verdict, blocksPush } = resolveVerdict(
+    summary,
+    blockingSkips.length > 0,
+    params.dataInvariants?.status === 'fail',
+    params.dataInvariants?.status === 'warn'
+  );
   const scope = resolveInspectionScope(params.stations);
   const totalDurationMs = Math.max(0, params.finishedAt.getTime() - params.startedAt.getTime());
 
@@ -148,7 +160,8 @@ export function buildInspectionReport(params: {
     stack: params.stack,
     summary,
     scope,
-    stations: params.stations
+    stations: params.stations,
+    ...(params.dataInvariants ? { dataInvariants: params.dataInvariants } : {})
   };
 
   if (securityChecklist) {

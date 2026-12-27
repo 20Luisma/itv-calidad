@@ -13,9 +13,11 @@ export interface CliOptions {
   readonly initHook: boolean;
   readonly force: boolean;
   readonly domainBrief: boolean;
+  readonly invariants: boolean;
   readonly lang: SupportedLang;
   readonly targetUrl?: string;
   readonly diffBase?: string;
+  readonly invariantsConfig?: string;
   readonly compliance?: readonly ComplianceProfile[];
 }
 
@@ -29,9 +31,11 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
   let initHook = false;
   let force = false;
   let domainBrief = false;
+  let invariants = false;
   let lang: SupportedLang = 'es';
   let targetUrl: string | undefined;
   let diffBase: string | undefined;
+  let invariantsConfig: string | undefined;
   let compliance: ComplianceProfile[] | undefined;
 
   const startIndex = argv[0] === 'audit-brief' ? 1 : 0;
@@ -55,6 +59,12 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
       slowMotionMs = 0;
     } else if (arg === '--diff-base' && argv[i + 1]) {
       diffBase = argv[i + 1]?.trim();
+      i += 1;
+    } else if (arg === '--invariants') {
+      invariants = true;
+      slowMotionMs = 0;
+    } else if (arg === '--invariants-config' && argv[i + 1]) {
+      invariantsConfig = argv[i + 1]?.trim();
       i += 1;
     } else if (arg === '--lang' && argv[i + 1]) {
       lang = resolveLang(argv[i + 1]);
@@ -111,9 +121,11 @@ export function parseCliArgs(argv: readonly string[], defaultRepoPath: string): 
     initHook,
     force,
     domainBrief,
+    invariants,
     lang,
     ...(targetUrl ? { targetUrl } : {}),
     ...(diffBase ? { diffBase } : {}),
+    ...(invariantsConfig ? { invariantsConfig } : {}),
     ...(compliance && compliance.length > 0 ? { compliance } : {})
   };
 }

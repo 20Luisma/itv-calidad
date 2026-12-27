@@ -1,3 +1,4 @@
+import type { SuggestedDataInvariantsDraft } from './dataInvariants.js';
 import type { SupportedLang } from './i18n.js';
 import type { StackKind } from './types.js';
 
@@ -97,4 +98,5 @@ export interface DomainAuditBrief {
   readonly invariantsChecklist: readonly DomainInvariantChecklistItem[];
   readonly reportTemplate: DomainAuditReportTemplate;
   readonly agentWorkflowSteps: readonly string[];
+  readonly suggestedInvariantsDraft?: SuggestedDataInvariantsDraft;
 }

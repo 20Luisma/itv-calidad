@@ -1,3 +1,5 @@
+import type { DataInvariantsReport } from './dataInvariants.js';
+
 export type StackKind = 'node' | 'php' | 'python' | 'dotnet' | 'go' | 'flutter' | 'unknown';
 
 export type StationId =
@@ -174,6 +176,7 @@ export interface InspectionReport {
   readonly scope?: InspectionScope;
   readonly stations: readonly StationResult[];
   readonly securityChecklist?: SecurityChecklistReport;
+  readonly dataInvariants?: DataInvariantsReport;
 }
 
 export type InspectionEvent =
