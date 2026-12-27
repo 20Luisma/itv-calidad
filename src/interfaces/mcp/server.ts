@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { handleAuditDataInvariants } from './dataInvariantsHandlers.js';
 import {
   handleAuditDomainInvariantsPrompt,
   handlePrepareDomainInvariantAudit
@@ -209,6 +210,31 @@ server.registerTool(
     }
   },
   async (args) => handlePrepareDomainInvariantAudit(args)
+);
+
+server.registerTool(
+  'audit_data_invariants',
+  {
+    title: 'Auditar Invariantes de Datos y Negocio',
+    description:
+      'Evalúa de forma local, determinista y en solo lectura las reglas declarativas de itv.invariants.json sobre archivos JSON/NDJSON locales (y opcionalmente test:invariants / customCommand) con 0 API keys.',
+    inputSchema: {
+      repoPath: z.string().min(1).describe('Ruta absoluta al repositorio local a auditar'),
+      configFile: z
+        .string()
+        .optional()
+        .describe('Ruta relativa opcional al archivo de configuración (default: itv.invariants.json)'),
+      lang: z.enum(['es', 'en']).optional().describe('Idioma de salida: es (default) o en'),
+      format: z.enum(['json', 'markdown']).optional().describe('Formato de salida: json (default) o markdown')
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false
+    }
+  },
+  async (args) => handleAuditDataInvariants(args)
 );
 
 server.registerPrompt(

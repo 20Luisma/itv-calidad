@@ -96,5 +96,24 @@ export function formatDomainAuditBriefAsMarkdown(brief: DomainAuditBrief): strin
   });
   lines.push('');
 
+  if (brief.suggestedInvariantsDraft) {
+    const draft = brief.suggestedInvariantsDraft;
+    lines.push(
+      isEn
+        ? '## Suggested `itv.invariants.json` Draft'
+        : '## Borrador Sugerido de `itv.invariants.json`'
+    );
+    lines.push('');
+    lines.push(
+      isEn
+        ? `- Existing config: \`${String(draft.hasExistingConfig)}\` · Signals: ${draft.detectedSignals.join(', ')}`
+        : `- Config existente: \`${String(draft.hasExistingConfig)}\` · Señales: ${draft.detectedSignals.join(', ')}`
+    );
+    lines.push('```json');
+    lines.push(JSON.stringify(draft.draftConfig, null, 2));
+    lines.push('```');
+    lines.push('');
+  }
+
   return lines.join('\n');
 }

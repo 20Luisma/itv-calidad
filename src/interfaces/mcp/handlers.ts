@@ -177,6 +177,7 @@ export async function handleRunItv(
       totalDurationMs: report.totalDurationMs,
       summary: report.summary,
       ...(report.scope ? { scope: report.scope } : {}),
+      ...(report.dataInvariants ? { dataInvariants: report.dataInvariants } : {}),
       securityChecklist: report.securityChecklist,
       stations: report.stations.map((s) => ({
         id: s.id,

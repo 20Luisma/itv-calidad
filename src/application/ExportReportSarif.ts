@@ -8,7 +8,7 @@ export interface SarifRule {
   readonly shortDescription: { readonly text: string };
   readonly help: { readonly text: string };
   readonly defaultConfiguration: { readonly level: SarifLevel };
-  readonly properties: { readonly station: StationId };
+  readonly properties: { readonly station: StationId | 'data-invariants' };
 }
 
 export interface SarifPhysicalLocation {
@@ -94,6 +94,30 @@ export function exportReportAsSarif(report: InspectionReport, toolVersion = '1.7
         });
       }
 
+      const locations = buildLocation(finding);
+      results.push({
+        ruleId,
+        level,
+        message: { text: `${finding.title}: ${finding.reason} | Fix: ${finding.howToFix}` },
+        ...(locations ? { locations } : {})
+      });
+    }
+  }
+
+  if (report.dataInvariants) {
+    for (const finding of report.dataInvariants.findings) {
+      const ruleId = `itv/data-invariants/${toRuleSlug(finding.title)}`;
+      const level = mapSeverityToSarifLevel(finding.severity);
+      if (!rulesById.has(ruleId)) {
+        rulesById.set(ruleId, {
+          id: ruleId,
+          name: finding.title,
+          shortDescription: { text: finding.title },
+          help: { text: finding.howToFix },
+          defaultConfiguration: { level },
+          properties: { station: 'data-invariants' }
+        });
+      }
       const locations = buildLocation(finding);
       results.push({
         ruleId,

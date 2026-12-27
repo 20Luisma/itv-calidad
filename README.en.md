@@ -51,6 +51,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 - **Optional EU Technical Compliance Profile (`--compliance eu`, off by default):** available across CLI, `itv.config.json`, GitHub Action, and via a synced checkbox in the **VS Code Extension, MCP App, and Local Web Dashboard**; adds non-blocking orientative warnings (`warn`) for third-party trackers without CMP (**GDPR / ePrivacy**), PII forms without privacy notice (**GDPR**), AI SDKs in web UIs without transparency notice (**EU AI Act**), and payment gateways without legal links (**LSSI-CE**), pairing **EAA** with Station 6 (WCAG 2.1 AA).
 - **Local legal, license & PII checks (Station 4, Issue #36):** 100% local and offline, emitted as non-blocking warnings (`OBSERVACIONES`) by default (configurable via `legalChecks` in `itv.config.json`: `enabled`, `requireLegalFiles`, `failOnFindings`): checks for `LICENSE` and `SECURITY.md`, flags strong copyleft (`AGPL`/`GPL`) runtime dependencies in `package-lock.json` / `composer.lock` for permissive or proprietary projects, scans for accidental PII (Spanish DNI/NIE with modulo-23 checksum, non-reserved email addresses, and `+34` phone numbers), and checks for visible source attribution when official public datasets are consumed. *Technical due-diligence check only — does not constitute formal legal advice.*
 - **Guided domain invariant audit (`--domain-brief` / MCP `prepare_domain_invariant_audit`, Issue #39):** generates a read-only, zero-API-key deterministic brief (prioritized `git diff` and domain files, 5 business-logic risk heuristics, detected native test runner, and `Input -> Expected -> Actual -> Determinism` template) so your IDE agent writes and runs reproducible adversarial regression tests without slowing down the `pre-push` hook.
+- **Declarative data & business invariants engine (`itv.invariants.json` / MCP `audit_data_invariants`, Issue #41):** 100% local, offline, and backwards-compatible (zero overhead when `itv.invariants.json` is absent). Evaluates 6 rule families on local JSON/NDJSON (`foreign_key`, `sum_equals`/`expression` without `eval()`, `range`/`enum`, `unique`, `string_hygiene`, and median/MAD `group_outlier`), supports safe `customCommand` / `test:invariants` hooks, and separates blocking errors (`DESFAVORABLE`) from warnings (`OBSERVACIONES`).
 - **Embedded interactive cockpit inside your IDE (MCP App & VS Code Extension):** dark-mode traffic light, animated station scan, jump-to-file/line findings tree, encrypted `SecretStorage` integrations panel, and one-click *"Fix with agent"* prompt.
 
 ### What it does NOT do (full transparency)
@@ -163,6 +164,7 @@ Before any `git push` to `main`, stable tag creation, or production deployment:
 | `list_itv_stations` | Lists all 7 stations and their technical scope without executing commands. |
 | `prepare_domain_invariant_audit` | Generates a read-only deterministic domain invariant audit brief (0 API keys) with prioritized files, detected native test runner, and adversarial test proposals (`es`/`en`). |
 | `audit_domain_invariants` *(MCP Prompt)* | Guides the agent step by step to write and run deterministic adversarial tests in the native test runner and report only reproduced failures (`Input -> Expected -> Actual -> Determinism`). |
+| `audit_data_invariants` | Evaluates declarative rules from `itv.invariants.json` on local JSON/NDJSON files (and optional `test:invariants` / `customCommand`) in read-only mode with 0 API keys. |
 | `itv-pre-push-gate` *(MCP Prompt + Resource)* | Serves the official `SKILL.md` workflow directly from the MCP server (`skill://itv-calidad/itv-pre-push-gate/SKILL.md` and `/itv-calidad:itv-pre-push-gate` prompt in Claude Code, VS Code, Cursor, and Antigravity). |
 
 ---
@@ -192,6 +194,10 @@ npm run itv -- /path/to/your/project --fast --compliance eu
 # (Optional) Generate a read-only domain invariant audit brief (0 API keys)
 npm run itv -- /path/to/your/project --domain-brief --lang en
 npm run itv -- /path/to/your/project --domain-brief --json --diff-base main --lang en
+
+# (Optional) Validate declarative local data invariants (itv.invariants.json)
+npm run itv -- /path/to/your/project --invariants --lang en
+npm run itv -- /path/to/your/project --invariants --json --lang en
 ```
 
 The `--json` report includes `"schemaVersion": "1.0.0"`. To block CI when a station skips a check because no test suite is configured, add this policy to `itv.config.json` or `.itvrc.json`.
@@ -296,6 +302,7 @@ npm run itv -- . --fast # 7/7 self-inspection
 - [SECURITY.md](SECURITY.md) — Safe execution policy and threat model for trusted repositories.
 - [docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md](docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md) — Station 4: Local legal, license, PII, and dataset attribution checks.
 - [docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md](docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md) — Guided domain invariant audit brief and adversarial regression testing (0 API keys).
+- [docs/adr/ADR-006-motor-declarativo-invariantes-datos.md](docs/adr/ADR-006-motor-declarativo-invariantes-datos.md) — Declarative data & business invariants engine (`itv.invariants.json`).
 
 ---
 

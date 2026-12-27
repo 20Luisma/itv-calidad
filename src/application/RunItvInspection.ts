@@ -11,7 +11,9 @@ import type {
   StationRunner
 } from '../domain/types.js';
 import { loadRepoItvConfig } from '../infrastructure/config/loadRepoItvConfig.js';
+import { hasDataInvariantsConfig } from '../infrastructure/config/loadDataInvariantsConfig.js';
 import { detectRepoStack } from './DetectRepoStack.js';
+import { runDataInvariantsAudit } from './RunDataInvariantsAudit.js';
 
 const DEFAULT_SLOW_MOTION_MS = 900;
 const DEFAULT_MIN_COVERAGE = 75;
@@ -135,13 +137,25 @@ export class RunItvInspection {
         }
       }
 
+      const dataInvariants = (await hasDataInvariantsConfig(stack.repoPath))
+        ? await runDataInvariantsAudit({
+            repoPath: stack.repoPath,
+            stack,
+            executor: this.executor,
+            commandTimeoutMs,
+            ...(repoConfig.lang ? { lang: repoConfig.lang } : {}),
+            ...(options.signal ? { signal: options.signal } : {})
+          })
+        : undefined;
+
       const report = buildInspectionReport({
         inspectionId,
         startedAt,
         finishedAt: new Date(),
         stack,
         stations: results,
-        failOnSkipReasons: repoConfig.failOnSkipReasons ?? []
+        failOnSkipReasons: repoConfig.failOnSkipReasons ?? [],
+        ...(dataInvariants ? { dataInvariants } : {})
       });
 
       onEvent?.({

@@ -119,20 +119,21 @@ describe('MCP Handlers (itv-calidad)', () => {
     expect(secErr.isError).toBe(true);
   });
 
-  it('declares explicit MCP safety annotations for all 4 tools and registers prompts/resources', () => {
+  it('declares explicit MCP safety annotations for all 5 tools and registers prompts/resources', () => {
     const serverSrc = readFileSync(path.resolve('src/interfaces/mcp/server.ts'), 'utf8');
     for (const toolName of [
       'list_itv_stations',
       'run_itv',
       'get_security_checklist',
-      'prepare_domain_invariant_audit'
+      'prepare_domain_invariant_audit',
+      'audit_data_invariants'
     ]) {
       expect(serverSrc).toContain(`'${toolName}'`);
     }
-    expect(serverSrc.match(/readOnlyHint:\s*true/g)?.length).toBe(4);
-    expect(serverSrc.match(/destructiveHint:\s*false/g)?.length).toBe(4);
-    expect(serverSrc.match(/idempotentHint:\s*true/g)?.length).toBe(4);
-    expect(serverSrc.match(/openWorldHint:\s*(true|false)/g)?.length).toBe(4);
+    expect(serverSrc.match(/readOnlyHint:\s*true/g)?.length).toBe(5);
+    expect(serverSrc.match(/destructiveHint:\s*false/g)?.length).toBe(5);
+    expect(serverSrc.match(/idempotentHint:\s*true/g)?.length).toBe(5);
+    expect(serverSrc.match(/openWorldHint:\s*(true|false)/g)?.length).toBe(5);
     expect(serverSrc).toContain("'itv-pre-push-gate-skill'");
     expect(serverSrc).toContain("'itv-pre-push-gate'");
     expect(serverSrc).toContain("'audit_domain_invariants'");

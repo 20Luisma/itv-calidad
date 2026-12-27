@@ -18,6 +18,7 @@ import { walkRepoFiles } from '../infrastructure/fs/RepoFileWalker.js';
 import { classifyDomainFileRisks } from '../infrastructure/scanners/DomainRiskClassifier.js';
 import { detectRepoStack } from './DetectRepoStack.js';
 import { detectTestRunner } from './DetectTestRunner.js';
+import { suggestDataInvariantsDraft } from './SuggestDataInvariantsDraft.js';
 
 export { detectTestRunner } from './DetectTestRunner.js';
 
@@ -265,6 +266,11 @@ export async function prepareDomainAuditBrief(
     0
   );
 
+  const suggestedInvariantsDraft = await suggestDataInvariantsDraft(
+    stack.repoPath,
+    inspectedFiles
+  );
+
   return {
     schemaVersion: DOMAIN_AUDIT_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
@@ -293,6 +299,7 @@ export async function prepareDomainAuditBrief(
     files: inspectedFiles,
     invariantsChecklist,
     reportTemplate: buildDomainAuditReportTemplate(lang),
-    agentWorkflowSteps: buildDomainAuditWorkflowSteps(lang, testRunner.command)
+    agentWorkflowSteps: buildDomainAuditWorkflowSteps(lang, testRunner.command),
+    ...(suggestedInvariantsDraft ? { suggestedInvariantsDraft } : {})
   };
 }

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { exportReportAsMarkdown } from '../../application/ExportReportMarkdown.js';
 import { exportReportAsSarifJson } from '../../application/ExportReportSarif.js';
+import { formatDataInvariantsAsMarkdown } from '../../application/FormatDataInvariantsMarkdown.js';
 import { formatDomainAuditBriefAsMarkdown } from '../../application/FormatDomainAuditMarkdown.js';
 import { initPrePushHook } from '../../application/InitPrePushHook.js';
 import { prepareDomainAuditBrief } from '../../application/PrepareDomainAuditBrief.js';
+import { runDataInvariantsAudit } from '../../application/RunDataInvariantsAudit.js';
 import { RunItvInspection } from '../../application/RunItvInspection.js';
 import { getCoreLabels, getLocalizedStationName, type SupportedLang } from '../../domain/i18n.js';
 import type { InspectionEvent, StationStatus } from '../../domain/types.js';
@@ -56,6 +58,8 @@ Opciones:
   --mcp                Inicia el servidor MCP Stdio (+ MCP App embebida)
   --domain-brief       Genera brief de auditoría de invariantes de dominio (alias: --logic-brief, audit-brief <ruta>)
   --diff-base <ref>    Referencia Git opcional para priorizar cambios en --domain-brief (ej. main)
+  --invariants         Evalúa las reglas declarativas de itv.invariants.json sobre datos locales
+  --invariants-config  Ruta relativa opcional al archivo de invariantes (default: itv.invariants.json)
   --init-hook          Instala el hook portable .githooks/pre-push en el repositorio
   --force              Sobrescribe .githooks/pre-push si ya existe (junto con --init-hook)
   --lang <es|en>       Idioma de salida para CLI y Markdown (default: es)
@@ -76,6 +80,27 @@ async function main(): Promise<void> {
   }
 
   const executor = new SafeCommandExecutor();
+  if (options.invariants) {
+    try {
+      const invReport = await runDataInvariantsAudit({
+        repoPath: options.repoPath,
+        lang: options.lang,
+        executor,
+        ...(options.invariantsConfig ? { configFile: options.invariantsConfig } : {})
+      });
+      console.log(
+        options.format === 'json'
+          ? JSON.stringify(invReport, null, 2)
+          : formatDataInvariantsAsMarkdown(invReport)
+      );
+      process.exitCode = invReport.blocksPush ? 1 : 0;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`${ANSI.red}Error ejecutando invariantes de datos:${ANSI.reset} ${msg}`);
+      process.exitCode = 2;
+    }
+    return;
+  }
   if (options.domainBrief) {
     try {
       const brief = await prepareDomainAuditBrief({
@@ -191,6 +216,12 @@ async function main(): Promise<void> {
       if (report.securityChecklist) {
         console.log(
           `${t.checklistLabel} : ${report.securityChecklist.automatedPassed}/${report.securityChecklist.automatedTotal} ${t.technicalControls} (${report.securityChecklist.scorePercent}%)`
+        );
+      }
+      if (report.dataInvariants) {
+        const inv = report.dataInvariants;
+        console.log(
+          `Invariantes : ${inv.status.toUpperCase()} (${inv.summary.passed} aptas · ${inv.summary.warnings} observaciones · ${inv.summary.errors} errores)`
         );
       }
       console.log(

@@ -1,5 +1,6 @@
 import { getCoreLabels, getLocalizedStationName, type SupportedLang } from '../domain/i18n.js';
 import type { InspectionReport } from '../domain/types.js';
+import { formatDataInvariantsAsMarkdown } from './FormatDataInvariantsMarkdown.js';
 
 export function exportReportAsMarkdown(
   report: InspectionReport,
@@ -74,6 +75,10 @@ export function exportReportAsMarkdown(
       );
     }
     lines.push('');
+  }
+
+  if (report.dataInvariants) {
+    lines.push(formatDataInvariantsAsMarkdown(report.dataInvariants));
   }
 
   return lines.join('\n');
