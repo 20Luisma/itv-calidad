@@ -4,6 +4,15 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-12-27
+
+### Added
+- **Declarative Data & Business Invariants Engine (`itv.invariants.json` + MCP `audit_data_invariants`, `ADR-006`):** (#41, #42) 100% local, offline, read-only, zero-API-key engine that validates real business data contracts on local JSON (`recordsPath`) and NDJSON files without affecting repositories that do not define `itv.invariants.json`:
+  - **6 agnostic rule families (zero `eval()` / `new Function()`):** `foreign_key`, `sum_equals` / safe recursive-descent `expression` parser (`src/domain/safeExpression.ts`), `range` / `enum`, `unique`, `string_hygiene` (double spaces, `%%`, `undefined`, `NaN`, `[object Object]`, `\uFFFD`), and median/MAD `group_outlier` (with safe `MAD === 0` handling).
+  - **Explicit severity separation:** `severity: "error"` blocks push (`DESFAVORABLE`) while `severity: "warn"` reports non-blocking warnings (`APTO_CON_OBSERVACIONES`, default for `group_outlier`).
+  - **Safe multi-stack escape hatch:** optional `customCommand` (rejects shell metacharacters, executed via `spawn` with `shell: false`) and auto-detection of `test:invariants` scripts.
+  - **Full ecosystem integration:** automatic execution in `run_itv` when `itv.invariants.json` exists, Markdown/JSON/SARIF 2.1.0 (`itv/data-invariants/...`) reporting, MCP tool `audit_data_invariants` (`readOnlyHint: true`), CLI `--invariants` / `--invariants-config`, and draft suggestion bridge in `prepare_domain_invariant_audit` (`SuggestDataInvariantsDraft.ts`).
+
 ## [1.12.0] - 2026-12-26
 
 ### Added
