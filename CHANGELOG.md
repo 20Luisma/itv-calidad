@@ -4,6 +4,16 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0] - 2026-12-29
+
+### Added
+- **Deterministic Hardening Rules in Stations 4 & 6 and Auditable `ruleExceptions` (`ADR-007`):** (#43, #44, #45, #46) Four modular, 100% local, read-only scanners covering recurring production security, infrastructure, and UI resilience risks:
+  - **Station 4 — `TrackedPublicIpScanner.ts`:** detects public IPv4 addresses in `git ls-files -z` (supporting Unicode/spaced paths, URLs with `http://`/`https://`, and bounded batches up to 5,000 files with explicit `public-ipv4-scan-truncated` warning) as blocking `error` (`public-ipv4-tracked`), while excluding reserved/RFC/documentation ranges, lockfiles, and 4-digit version strings; also warns on tracked `MEMORY.md` / `memory_backups/` (`tracked-memory-files`).
+  - **Station 4 — `HttpSecurityScanner.ts`:** flags spoofable first-hop extraction of `X-Forwarded-For` (`xff-first-hop`, blocking `error`; supports 2-arg PHP `explode()` and same-statement safe-hop verification), static healthchecks returning fixed `ok` (`static-healthcheck`, `warn`, bounded handler inspection), and HTTP APIs without visible rate limiting (`api-no-rate-limit`, `warn`, including cross-file checks).
+  - **Station 4 — `InfraRuntimeScanner.ts`:** flags `DEPLOY_USER` defaulting to `root` (`deploy-user-root`, `warn`) and WHATWG Fetch bad ports (e.g., `4190`) on Node.js `fetch()` calls while distinguishing `node:http` (`http.get`/`request`) per call (`whatwg-bad-port`, `warn`).
+  - **Station 6 — `UiResilienceScanner.ts`:** strips comments/strings and scans with balanced `try { ... } catch` blocks (including Allman style and `try/finally` without `catch`) for unprotected `localStorage` access (`unsafe-local-storage`, `warn`) and `aria-modal="true"` dialogs without focus trap (`aria-modal-no-focus-trap`, `warn`). Reports `applicableUiFilesScanned` even when zero findings occur.
+  - **Justified Exceptions (`ruleExceptions` in `itv.config.json`):** requires explicit `ruleId` and `reason` (with strict validation of optional `file` scope — rejecting empty strings or arrays so malformed config never widens to repo-wide suppression).
+
 ## [1.14.0] - 2026-12-27
 
 ### Added
