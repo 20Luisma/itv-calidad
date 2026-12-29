@@ -113,6 +113,28 @@ backdrop.addEventListener('keydown', (e) => {
     const goodStack = await detectRepoStack(goodRepo);
     const goodScan = await scanInfraRuntime(goodRepo, goodStack);
     expect(goodScan.findings).toEqual([]);
+
+    const envBadRepo = await makeTempRepo('itv-infra-env-bad-');
+    await writeRepoFile(envBadRepo, 'package.json', JSON.stringify({ name: 'env-bad' }));
+    await writeRepoFile(
+      envBadRepo,
+      '.env.example',
+      '# DEPLOY_USER=root\nDEPLOY_HOST=\nDEPLOY_USER=root\n'
+    );
+    const envBadScan = await scanInfraRuntime(envBadRepo, await detectRepoStack(envBadRepo));
+    expect(envBadScan.findings).toHaveLength(1);
+    expect(envBadScan.findings[0]).toMatchObject({
+      ruleId: 'deploy-user-root',
+      severity: 'warning',
+      file: '.env.example',
+      line: 3
+    });
+
+    const envGoodRepo = await makeTempRepo('itv-infra-env-good-');
+    await writeRepoFile(envGoodRepo, 'package.json', JSON.stringify({ name: 'env-good' }));
+    await writeRepoFile(envGoodRepo, '.env.example', '# DEPLOY_USER=root\nDEPLOY_USER=deploy\n');
+    const envGoodScan = await scanInfraRuntime(envGoodRepo, await detectRepoStack(envGoodRepo));
+    expect(envGoodScan.findings).toEqual([]);
   });
 
   it('validates public IPv4 classification and blocks tracked public IPs while warning tracked MEMORY.md (#45)', async () => {

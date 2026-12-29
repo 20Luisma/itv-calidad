@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Finding, RepoStack } from '../../domain/types.js';
 import { walkRepoFiles } from '../fs/RepoFileWalker.js';
@@ -38,12 +38,17 @@ function isTestOrFrontend(relativePath: string): boolean {
   );
 }
 
+const ENV_EXAMPLE_NAME_REGEX = /^\.env(?:\.[^/]+)?\.example$/i;
+
 function scanDeployScripts(files: readonly { relativePath: string; content: string }[]): Finding[] {
   const findings: Finding[] = [];
   for (const file of files) {
     const norm = file.relativePath.replace(/\\/g, '/');
     const isDeployFile =
-      norm.endsWith('.sh') || norm.startsWith('bin/') || norm.startsWith('deploy/');
+      norm.endsWith('.sh') ||
+      norm.startsWith('bin/') ||
+      norm.startsWith('deploy/') ||
+      ENV_EXAMPLE_NAME_REGEX.test(norm);
     if (!isDeployFile || norm.includes('InfraRuntimeScanner')) continue;
 
     const lines = file.content.split(/\r?\n/);
@@ -55,11 +60,13 @@ function scanDeployScripts(files: readonly { relativePath: string; content: stri
       findings.push({
         severity: 'warning',
         ruleId: 'deploy-user-root',
-        title: 'Script de despliegue con DEPLOY_USER=root por defecto',
+        title: ENV_EXAMPLE_NAME_REGEX.test(norm)
+          ? 'Plantilla de entorno con DEPLOY_USER=root'
+          : 'Script de despliegue con DEPLOY_USER=root por defecto',
         file: file.relativePath,
         line: i + 1,
         reason: 'El despliegue cae en el usuario `root` si falta `DEPLOY_USER`, elevando el impacto de cualquier fallo en la aplicación o PM2.',
-        howToFix: 'Configura un usuario dedicado sin privilegios (ej. `DEPLOY_USER="${DEPLOY_USER:-deploy}"`) o exige la variable sin fallback a `root`.'
+        howToFix: 'Configura un usuario dedicado sin privilegios (ej. `DEPLOY_USER=deploy` o `DEPLOY_USER="${DEPLOY_USER:-deploy}"`) o exige la variable sin fallback a `root`.'
       });
     }
   }
@@ -103,16 +110,39 @@ function collectBadPortsFromContent(content: string): BadPortHit[] {
   return hits;
 }
 
+async function readRootEnvExamples(
+  repoPath: string
+): Promise<{ absolutePath: string; relativePath: string; content: string }[]> {
+  let entries: string[];
+  try {
+    entries = await readdir(repoPath);
+  } catch {
+    return [];
+  }
+  const results: { absolutePath: string; relativePath: string; content: string }[] = [];
+  for (const name of entries.filter((entry) => ENV_EXAMPLE_NAME_REGEX.test(entry)).sort()) {
+    const absolutePath = path.join(repoPath, name);
+    try {
+      const content = await readFile(absolutePath, 'utf8');
+      results.push({ absolutePath, relativePath: name, content });
+    } catch {
+      // Ignorar entradas no legibles o directorios
+    }
+  }
+  return results;
+}
+
 export async function scanInfraRuntime(
   repoPath: string,
   stack: RepoStack
 ): Promise<{ filesScanned: number; findings: Finding[] }> {
-  const [deployFiles, nodeFiles] = await Promise.all([
+  const [deployFiles, nodeFiles, envExamples] = await Promise.all([
     walkRepoFiles(repoPath, DEPLOY_EXTS, 120),
-    stack.hasPackageJson ? walkRepoFiles(repoPath, NODE_EXTS, 200) : Promise.resolve([])
+    stack.hasPackageJson ? walkRepoFiles(repoPath, NODE_EXTS, 200) : Promise.resolve([]),
+    readRootEnvExamples(repoPath)
   ]);
 
-  const findings: Finding[] = scanDeployScripts(deployFiles);
+  const findings: Finding[] = scanDeployScripts([...deployFiles, ...envExamples]);
   const backendNodeFiles = nodeFiles.filter((f) => !isTestOrFrontend(f.relativePath));
 
   if (backendNodeFiles.length > 0) {
@@ -123,17 +153,7 @@ export async function scanInfraRuntime(
       (f) => NATIVE_HTTP_IMPORT_REGEX.test(f.content) && NODE_HTTP_CLIENT_REGEX.test(f.content)
     );
 
-    const targets = [...backendNodeFiles];
-    try {
-      const envExample = await readFile(path.join(repoPath, '.env.example'), 'utf8');
-      targets.push({
-        absolutePath: path.join(repoPath, '.env.example'),
-        relativePath: '.env.example',
-        content: envExample
-      });
-    } catch {
-      // Sin .env.example
-    }
+    const targets = [...backendNodeFiles, ...envExamples];
 
     for (const file of targets) {
       const fileUsesFetch =
@@ -162,7 +182,7 @@ export async function scanInfraRuntime(
   }
 
   return {
-    filesScanned: deployFiles.length + backendNodeFiles.length,
+    filesScanned: deployFiles.length + envExamples.length + backendNodeFiles.length,
     findings
   };
 }
