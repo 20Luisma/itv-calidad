@@ -3,10 +3,6 @@
   "commandTimeoutMs": 240000,
   "ruleExceptions": [
     {
-      "ruleId": "tracked-memory-files",
-      "reason": "Historial operativo previo a la política de exclusión en Git; se mantiene por trazabilidad interna."
-    },
-    {
       "ruleId": "static-healthcheck",
       "file": "src/interfaces/web/httpApp.ts",
       "reason": "Dashboard local en 127.0.0.1 sin base de datos ni servicios externos obligatorios."

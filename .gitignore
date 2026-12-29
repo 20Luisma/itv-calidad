@@ -9,6 +9,10 @@ coverage/
 test-results/
 playwright-report/
 
+# Memoria local y respaldos operativos
+MEMORY.md
+memory_backups/
+
 # Entorno y secretos locales
 .env
 .env.local
