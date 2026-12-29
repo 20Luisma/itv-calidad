@@ -3,6 +3,7 @@ import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
+import { isClippyMissing, missingCargoResult, runCargo } from './cargo.js';
 
 async function exists(target: string): Promise<boolean> {
   try {
@@ -241,6 +242,31 @@ export class StaticTypesStation implements StationRunner {
       }
     }
 
+    // 7. Rust: un error real de Clippy nunca debe activar el análisis alternativo.
+    if (stack.hasRustProject) {
+      let result = await runCargo(context, 'clippy');
+      if (isClippyMissing(result.res) && !signal?.aborted) {
+        outputs.push('Clippy no está instalado. Se ejecutó cargo check en su lugar.');
+        result = await runCargo(context, 'check');
+      }
+      const { res, combinedOutput } = result;
+      if (res.notFound) {
+        const missing = missingCargoResult(this.metadata, res, Date.now() - startedAt);
+        if (commands.length === 0 && findings.length === 0) return missing;
+        findings.push(...missing.findings);
+      } else if (res.exitCode !== 0 || res.timedOut) {
+        hardFailed = true;
+        findings.push({
+          severity: 'error',
+          title: res.timedOut ? 'Timeout analizando Rust' : 'Falló el análisis estático de Rust',
+          reason: combinedOutput.slice(0, 500) || `Código de salida ${String(res.exitCode)}`,
+          howToFix: `Revisa Cargo.lock y las dependencias locales, y corrige los errores de \`${res.command}\`.`
+        });
+      }
+      commands.push(res.command);
+      outputs.push(combinedOutput);
+    }
+
     const durationMs = Date.now() - startedAt;
 
     if (commands.length === 0 && findings.length === 0) {
@@ -250,7 +276,7 @@ export class StaticTypesStation implements StationRunner {
         status: 'skipped',
         skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs,
-        summary: 'Proyecto sin TypeScript, PHPStan, analizador de Python, .NET, Go ni Flutter/Dart configurado.',
+        summary: 'Proyecto sin TypeScript, PHPStan, analizador de Python, .NET, Go, Flutter/Dart ni Rust configurado.',
         rawOutput: 'Estación omitida limpiamente (sin falso verde).'
       });
     }

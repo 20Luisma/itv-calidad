@@ -4,6 +4,7 @@ import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
 import { walkRepoFiles } from '../fs/RepoFileWalker.js';
+import { missingCargoResult, runCargo } from './cargo.js';
 
 export class SyntaxConfigStation implements StationRunner {
   readonly metadata = STATION_CATALOG['syntax-config'];
@@ -247,6 +248,29 @@ export class SyntaxConfigStation implements StationRunner {
       }
     }
 
+    // 7. Rust: Cargo valida el manifiesto y los miembros del workspace.
+    if (stack.hasRustProject) {
+      const { res } = await runCargo(context, 'metadata');
+      if (res.notFound) {
+        const missing = missingCargoResult(this.metadata, res, Date.now() - startedAt);
+        if (commands.length === 0 && findings.length === 0) return missing;
+        findings.push(...missing.findings);
+      } else if (res.exitCode !== 0 || res.timedOut) {
+        hardFailed = true;
+        outputs.push(res.stderr || res.stdout);
+        findings.push({
+          severity: 'error',
+          title: res.timedOut ? 'Timeout validando Cargo.toml' : 'Falló la validación de Cargo.toml',
+          file: 'Cargo.toml',
+          reason: (res.stderr || res.stdout).slice(0, 500) || 'Falló cargo metadata.',
+          howToFix: 'Ejecuta `cargo metadata --no-deps --format-version 1` y revisa los manifiestos indicados.'
+        });
+      } else {
+        outputs.push('Cargo.toml: metadatos válidos.');
+      }
+      commands.push(res.command);
+    }
+
     const durationMs = Date.now() - startedAt;
     if (commands.length === 0) {
       return createStationResult({
@@ -255,7 +279,7 @@ export class SyntaxConfigStation implements StationRunner {
         status: 'skipped',
         skipReasonCode: 'NOT_APPLICABLE_STACK',
         durationMs,
-        summary: 'No se detectaron archivos PHP, Node/JS, Python, .NET, Go ni Flutter/Dart para validar sintaxis.',
+        summary: 'No se detectaron archivos PHP, Node/JS, Python, .NET, Go, Flutter/Dart ni Rust para validar sintaxis.',
         rawOutput: 'Stack no reconocido en la raíz del repositorio.',
         findings
       });

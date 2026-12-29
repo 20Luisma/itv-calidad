@@ -9,11 +9,13 @@ import type {
 export async function runStationCommand(
   context: StationContext,
   binary: string,
-  args: readonly string[]
+  args: readonly string[],
+  env?: Readonly<Record<string, string>>
 ): Promise<{ res: CommandResult; combinedOutput: string }> {
   const res = await context.executor.run(binary, args, {
     cwd: context.repoPath,
     timeoutMs: context.commandTimeoutMs,
+    ...(env ? { env } : {}),
     ...(context.signal ? { signal: context.signal } : {})
   });
   return {

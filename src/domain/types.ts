@@ -1,6 +1,6 @@
 import type { DataInvariantsReport } from './dataInvariants.js';
 
-export type StackKind = 'node' | 'php' | 'python' | 'dotnet' | 'go' | 'flutter' | 'unknown';
+export type StackKind = 'node' | 'php' | 'python' | 'dotnet' | 'go' | 'flutter' | 'rust' | 'unknown';
 
 export type StationId =
   | 'syntax-config'
@@ -128,6 +128,7 @@ export interface RepoStack {
   readonly hasDotnetProject?: boolean;
   readonly hasGoProject?: boolean;
   readonly hasFlutterProject?: boolean;
+  readonly hasRustProject?: boolean;
   readonly hasPlaywright: boolean;
   readonly hasAccessibilityTooling: boolean;
   readonly packageScripts: Readonly<Record<string, string>>;

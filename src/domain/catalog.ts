@@ -8,10 +8,10 @@ export const STATION_CATALOG: Readonly<Record<StationId, StationMetadata>> = {
     shortName: 'Sintaxis y Config',
     didactic: {
       whatItChecks:
-        'Comprueba que los archivos de código parseen sin errores de sintaxis y que los manifiestos del proyecto (package.json, composer.json, pyproject.toml) estén íntegros y bien formados.',
+        'Comprueba que los archivos de código parseen sin errores de sintaxis y que los manifiestos del proyecto (package.json, composer.json, pyproject.toml, Cargo.toml) estén íntegros y bien formados.',
       whyItMatters:
         'Un error de sintaxis o un manifiesto roto detiene el despliegue o rompe el entorno de cualquier compañero apenas hace git pull.',
-      toolsByStack: 'PHP: php -l | Node/TS: node --check + eslint | Python: py_compile | .NET: .csproj | Go: go.mod | Flutter: pubspec.yaml'
+      toolsByStack: 'PHP: php -l | Node/TS: node --check + eslint | Python: py_compile | .NET: .csproj | Go: go.mod | Flutter: pubspec.yaml | Rust: cargo metadata'
     }
   },
   'static-types': {
@@ -24,7 +24,7 @@ export const STATION_CATALOG: Readonly<Record<StationId, StationMetadata>> = {
         'Analiza el flujo de tipos y contratos sin ejecutar la aplicación para detectar nulos no controlados, propiedades inexistentes o firmas incompatibles.',
       whyItMatters:
         'Atrapa en segundos bugs silenciosos que de otro modo explotan en producción recién cuando un usuario cae en un caso borde.',
-      toolsByStack: 'PHP: PHPStan | Node/TS: tsc --noEmit | Python: mypy/ruff | .NET: dotnet build | Go: go vet | Flutter/Dart: dart analyze'
+      toolsByStack: 'PHP: PHPStan | Node/TS: tsc --noEmit | Python: mypy/ruff | .NET: dotnet build | Go: go vet | Flutter/Dart: dart analyze | Rust: cargo clippy / cargo check'
     }
   },
   'tests-coverage': {
@@ -37,7 +37,7 @@ export const STATION_CATALOG: Readonly<Record<StationId, StationMetadata>> = {
         'Ejecuta la suite local de pruebas automáticas y verifica si la cobertura de código alcanza el umbral mínimo exigido (coverage gate).',
       whyItMatters:
         'Es la red de seguridad contra regresiones: garantiza que un cambio nuevo no rompió comportamiento crítico que ya funcionaba.',
-      toolsByStack: 'PHP: PHPUnit | Node/TS: Vitest/Jest | Python: Pytest | .NET: dotnet test | Go: go test -cover | Flutter/Dart: flutter/dart test'
+      toolsByStack: 'PHP: PHPUnit | Node/TS: Vitest/Jest | Python: Pytest | .NET: dotnet test | Go: go test -cover | Flutter/Dart: flutter/dart test | Rust: cargo test'
     }
   },
   'security-cves': {

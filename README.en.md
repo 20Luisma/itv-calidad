@@ -19,7 +19,7 @@
 npx -y itv-calidad . --fast --lang en
 ```
 
-Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**) and checks **syntax, static types, tests, leaked secrets, dependency CVEs, WCAG accessibility, and code health** before you push. **Never modifies or deletes any file.**
+Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, Flutter/Dart, or Rust**) and checks **syntax, static types, tests, leaked secrets, dependency CVEs, WCAG accessibility, and code health** before you push. **Never modifies or deletes any file.**
 
 - 🧩 **Prefer a visual sidebar in your IDE?** [Install on VS Code](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Install on Cursor / Windsurf / Antigravity](https://open-vsx.org/extension/20luisma/itv-calidad-vscode)
 - 🤖 **Using AI agents (MCP) or GitHub Actions?** Add `npx -y itv-calidad --mcp` or `uses: 20Luisma/itv-calidad@v1.15.0`.
@@ -43,7 +43,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 ## What it actually does (and what it does NOT do)
 
 ### What it DOES (100% real, zero simulations)
-- **Runs real tools** against your local repository (**Node.js/TypeScript, PHP, Python, .NET/C#, Go, or Flutter/Dart**, including mixed or manifest-free repos) preserving real exit codes (**zero false greens**).
+- **Runs real tools** against your local repository (**Node.js/TypeScript, PHP, Python, .NET/C#, Go, Flutter/Dart, or Rust**, including mixed or manifest-free repos) preserving real exit codes (**zero false greens**).
 - **Blocks `git push` (`exit code != 0`)** whenever any mandatory station fails (syntax, static types, tests/coverage, CVEs/secrets, E2E, or critical accessibility).
 - **Honestly marks inapplicable stations as `OMITIDA` (Skipped)** (e.g., if Playwright is not installed), explaining how to add them if you want.
 - **Reports diagnostic scope & confidence (`Full inspection`, `Partial inspection`, or `Static diagnostic only`):** never confuses *"0 failures in partial checks"* with *"production-ready"*, explicitly listing missing critical layers (types, tests, or E2E).
@@ -58,7 +58,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
 - **Complements GitHub Actions / CI — does not replace it:** acts as a **fast local pre-push barrier** (preventing leaked secrets, type errors, or CVEs from reaching Git), while cloud CI + Branch Protection remain recommended for teams and production deployments.
 - **Does not replace** a professional penetration test, enterprise SAST (SonarQube / CodeQL / Semgrep), or formal security audit for critical/regulated systems.
 - **Not legal advice:** the operational/contractual checklist block (DPA, encrypted backups, 72h breach response) is a technical best-practice guide based on OWASP/GDPR.
-- **Run only on trusted repositories:** although the tool is read-only and executes commands via `spawn` with `shell: false`, Stations 3 and 5 execute the target repository's own test suites (`npm test`, `phpunit`, `pytest`, Playwright). Do not run it on untrusted third-party repositories outside an isolated container or VM.
+- **Run only on trusted repositories:** Stations 3 and 5 execute the project's test suites (`npm test`, `phpunit`, `pytest`, `cargo test`, Playwright). For Rust, Cargo can also run build scripts (`build.rs`) as early as Station 2. Isolate untrusted repositories in a container or VM.
 - **Never installs or mutates dependencies in the target repo:** uses binaries already available on your machine or inside the target project's `node_modules`/`vendor`.
 - **Cross-platform (macOS, Windows, Linux):** native folder picker in all 3 OSes (Finder on macOS, PowerShell dialog on Windows, `zenity`/`kdialog` on Linux), plus manual path input and CLI.
 
@@ -74,6 +74,7 @@ Auto-detects your stack (**Node/TS, PHP, Python, .NET/C#, Go, or Flutter/Dart**)
   - **.NET / C#:** `dotnet` (`dotnet build`, `dotnet test`, `dotnet list package --vulnerable`).
   - **Go:** `go` (`go vet`, `go test -cover`), `govulncheck`.
   - **Flutter / Dart:** `dart` (`dart analyze`), `flutter test` / `dart test`.
+  - **Rust / Cargo:** with a root `Cargo.toml`, Stations 1–3 run `cargo metadata`, `cargo clippy` (or `cargo check` if Clippy is missing), and `cargo test`. Cargo uses `--offline --locked` and a temporary build directory. Builds and tests require an up-to-date `Cargo.lock` and locally cached dependencies.
   - **Optional (live WCAG 2.1 AA on a local URL):** `npm install -g pa11y` (auto-detects local Chrome/Chromium/Brave on macOS/Windows/Linux).
 
 ---
