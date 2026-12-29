@@ -1,9 +1,11 @@
 import { access } from 'node:fs/promises';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
+import { finalizeStationFindings } from '../../domain/ruleExceptions.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
 import { scanStaticFlutterAccessibility } from '../scanners/StaticFlutterA11yScanner.js';
 import { scanStaticHtmlAccessibility } from '../scanners/StaticHtmlA11yScanner.js';
+import { scanUiResilience } from '../scanners/UiResilienceScanner.js';
 
 const LOCAL_CHROME_PATHS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -137,17 +139,26 @@ export class AccessibilityUiStation implements StationRunner {
     }
 
     // 3. Auditoría estática didáctica de vistas (.html, .htm, .php, .jsx, .tsx, .vue)
-    const staticScan = await scanStaticHtmlAccessibility(repoPath);
+    const [staticScan, uiResilienceScan] = await Promise.all([
+      scanStaticHtmlAccessibility(repoPath),
+      scanUiResilience(repoPath)
+    ]);
     if (staticScan.filesScanned > 0) {
       commands.push(`auditoría estática WCAG en vistas (${staticScan.filesScanned} archivo(s))`);
       findings.push(...staticScan.findings);
-      if (staticScan.findings.some((f) => f.severity === 'error')) {
-        hardFailed = true;
-      }
       outputs.push(
         staticScan.findings.length === 0
           ? `Auditoría estática de vistas: ${staticScan.filesScanned} archivo(s) sin errores de alt, lang, labels, links ni headings.`
           : `Auditoría estática de vistas: ${staticScan.findings.length} hallazgo(s) en ${staticScan.filesScanned} archivo(s).`
+      );
+    }
+    if (uiResilienceScan.applicableUiFilesScanned > 0 || uiResilienceScan.findings.length > 0) {
+      commands.push(`resiliencia UI/focus trap (${uiResilienceScan.applicableUiFilesScanned} archivo(s))`);
+      findings.push(...uiResilienceScan.findings);
+      outputs.push(
+        uiResilienceScan.findings.length === 0
+          ? `Resiliencia UI/foco: ${uiResilienceScan.applicableUiFilesScanned} archivo(s) sin hallazgos de localStorage ni focus trap.`
+          : `Resiliencia UI/foco: ${uiResilienceScan.findings.length} aviso(s) en ${uiResilienceScan.applicableUiFilesScanned} archivo(s).`
       );
     }
 
@@ -184,11 +195,19 @@ export class AccessibilityUiStation implements StationRunner {
       });
     }
 
-    const status = hardFailed ? 'fail' : findings.length > 0 ? 'warn' : 'pass';
+    const finalized = finalizeStationFindings(
+      findings,
+      context.ruleExceptions,
+      hardFailed,
+      outputs
+    );
+    const effectiveFindings = finalized.findings;
+    hardFailed = finalized.hardFailed;
+    const status = finalized.status;
     const summary = hardFailed
-      ? `Accesibilidad con fallos críticos (${findings.filter((f) => f.severity === 'error').length} error(es) WCAG).`
-      : findings.length > 0
-        ? `Accesibilidad aceptable con ${findings.length} recomendación(es) de mejora.`
+      ? `Accesibilidad con fallos críticos (${effectiveFindings.filter((f) => f.severity === 'error').length} error(es) WCAG).`
+      : effectiveFindings.length > 0
+        ? `Accesibilidad aceptable con ${effectiveFindings.length} recomendación(es) de mejora.`
         : 'Accesibilidad y calidad UI superadas en verde.';
 
     return createStationResult({
@@ -198,7 +217,7 @@ export class AccessibilityUiStation implements StationRunner {
       durationMs,
       summary,
       rawOutput: outputs.filter(Boolean).join('\n\n'),
-      findings,
+      findings: effectiveFindings,
       metrics: {
         viewsScanned: staticScan.filesScanned + flutterFilesScanned
       }

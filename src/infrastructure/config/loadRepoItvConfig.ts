@@ -6,6 +6,7 @@ import {
   SKIP_REASON_CODES,
   type ComplianceProfile,
   type LegalChecksConfig,
+  type RuleException,
   type SkipReasonCode,
   type StationId
 } from '../../domain/types.js';
@@ -23,6 +24,7 @@ export interface RepoItvConfig {
   readonly failOnSkipReasons?: readonly SkipReasonCode[];
   readonly compliance?: readonly ComplianceProfile[];
   readonly legalChecks?: LegalChecksConfig;
+  readonly ruleExceptions?: readonly RuleException[];
 }
 
 export interface LoadedRepoItvConfig {
@@ -31,6 +33,33 @@ export interface LoadedRepoItvConfig {
 }
 
 const CONFIG_FILENAMES = ['itv.config.json', '.itvrc.json'] as const;
+
+function sanitizeRuleExceptions(raw: unknown): RuleException[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: RuleException[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    const ruleId = typeof item.ruleId === 'string' ? item.ruleId.trim() : '';
+    const reason = typeof item.reason === 'string' ? item.reason.trim() : '';
+    if (!ruleId || !reason) continue;
+
+    if ('file' in item && item.file !== undefined) {
+      if (typeof item.file !== 'string' || item.file.trim().length === 0) {
+        continue;
+      }
+      valid.push({
+        ruleId,
+        reason,
+        file: item.file.trim()
+      });
+      continue;
+    }
+
+    valid.push({ ruleId, reason });
+  }
+  return valid;
+}
 
 function sanitizeConfig(raw: unknown): RepoItvConfig {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -46,6 +75,7 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     failOnSkipReasons?: SkipReasonCode[];
     compliance?: ComplianceProfile[];
     legalChecks?: LegalChecksConfig;
+    ruleExceptions?: RuleException[];
   } = {};
 
   if (
@@ -117,6 +147,11 @@ function sanitizeConfig(raw: unknown): RepoItvConfig {
     if (Object.keys(legal).length > 0) {
       out.legalChecks = legal;
     }
+  }
+
+  const ruleExceptions = sanitizeRuleExceptions(obj.ruleExceptions);
+  if (ruleExceptions.length > 0) {
+    out.ruleExceptions = ruleExceptions;
   }
 
   return out;

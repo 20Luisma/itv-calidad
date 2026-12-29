@@ -36,8 +36,15 @@ export interface LegalChecksConfig {
   readonly requireLegalFiles?: boolean;
 }
 
+export interface RuleException {
+  readonly ruleId: string;
+  readonly file?: string;
+  readonly reason: string;
+}
+
 export interface Finding {
   readonly severity: FindingSeverity;
+  readonly ruleId?: string;
   readonly title: string;
   readonly file?: string;
   readonly line?: number;
@@ -136,6 +143,7 @@ export interface InspectionOptions {
   readonly targetUrl?: string;
   readonly compliance?: readonly ComplianceProfile[];
   readonly legalChecks?: LegalChecksConfig;
+  readonly ruleExceptions?: readonly RuleException[];
   readonly signal?: AbortSignal;
 }
 
@@ -244,6 +252,7 @@ export interface StationContext {
   readonly targetUrl?: string;
   readonly compliance?: readonly ComplianceProfile[];
   readonly legalChecks?: LegalChecksConfig;
+  readonly ruleExceptions?: readonly RuleException[];
   readonly signal?: AbortSignal;
 }
 

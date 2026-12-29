@@ -2,12 +2,16 @@ import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
+import { finalizeStationFindings } from '../../domain/ruleExceptions.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
 import { scanEuCompliance } from '../scanners/EuComplianceScanner.js';
+import { scanHttpSecurity } from '../scanners/HttpSecurityScanner.js';
+import { scanInfraRuntime } from '../scanners/InfraRuntimeScanner.js';
 import { scanLegalPiiAndAttribution } from '../scanners/LegalPiiScanner.js';
 import { scanLegalFilesAndLicenses } from '../scanners/LicenseCompatibilityScanner.js';
 import { scanSecretsAndIps } from '../scanners/SecretAndIpScanner.js';
 import { buildSecurityChecklist } from '../scanners/SecurityChecklistScanner.js';
+import { scanTrackedPublicIpsAndHygiene } from '../scanners/TrackedPublicIpScanner.js';
 
 export class SecurityCvesStation implements StationRunner {
   readonly metadata = STATION_CATALOG['security-cves'];
@@ -231,14 +235,23 @@ export class SecurityCvesStation implements StationRunner {
       }
     }
 
-    // 2. Escáner local de secretos e IPs http:// hardcodeadas
-    const secretScan = await scanSecretsAndIps(repoPath);
-    commands.push(`escáner local de secretos e IPs (${secretScan.filesScanned} archivos)`);
-    findings.push(...secretScan.findings);
-
-    if (secretScan.findings.some((f) => f.severity === 'error')) {
-      hardFailed = true;
-    }
+    // 2. Escáneres locales de secretos, IPv4 públicas rastreadas, higiene HTTP e infra (#44, #45)
+    const [secretScan, trackedIpScan, httpSecScan, infraScan] = await Promise.all([
+      scanSecretsAndIps(repoPath),
+      scanTrackedPublicIpsAndHygiene(repoPath, executor),
+      scanHttpSecurity(repoPath),
+      scanInfraRuntime(repoPath, stack)
+    ]);
+    commands.push(
+      `escáner local de secretos e IPs (${secretScan.filesScanned} archivos)`,
+      `IPv4 públicas/higiene git (${trackedIpScan.filesScanned} archivos) + HTTP/infra (${httpSecScan.filesScanned + infraScan.filesScanned} archivos)`
+    );
+    findings.push(
+      ...secretScan.findings,
+      ...trackedIpScan.findings,
+      ...httpSecScan.findings,
+      ...infraScan.findings
+    );
 
     // 3. Checklist de Tranquilidad / Diligencia Debida en Seguridad (OWASP ASVS + RGPD Art. 32)
     const { checklist, extraFindings } = await buildSecurityChecklist({
@@ -286,11 +299,20 @@ export class SecurityCvesStation implements StationRunner {
       );
     }
 
-    const status = hardFailed ? 'fail' : findings.length > 0 ? 'warn' : 'pass';
+    // 6. Aplicar excepciones justificadas de itv.config.json
+    const finalized = finalizeStationFindings(
+      findings,
+      context.ruleExceptions,
+      hardFailed,
+      outputs
+    );
+    const effectiveFindings = finalized.findings;
+    hardFailed = finalized.hardFailed;
+    const status = finalized.status;
     const summary = hardFailed
-      ? 'Seguridad comprometida: se detectaron CVEs o credenciales expuestas. Push bloqueado.'
-      : findings.length > 0
-        ? `Sin CVEs críticos ni secretos expuestos, con ${findings.length} observación(es) de endurecimiento (${checklist.scorePercent}% checklist).`
+      ? 'Seguridad comprometida: se detectaron CVEs, credenciales o bloqueos críticos. Push bloqueado.'
+      : effectiveFindings.length > 0
+        ? `Sin CVEs críticos ni secretos expuestos, con ${effectiveFindings.length} observación(es) de endurecimiento (${checklist.scorePercent}% checklist).`
         : `Seguridad impecable: 0 CVEs, 0 secretos expuestos y checklist técnico al ${checklist.scorePercent}%.`;
 
     return createStationResult({
@@ -300,7 +322,7 @@ export class SecurityCvesStation implements StationRunner {
       durationMs: Date.now() - startedAt,
       summary,
       rawOutput: outputs.filter(Boolean).join('\n\n'),
-      findings,
+      findings: effectiveFindings,
       metrics: {
         filesScanned: secretScan.filesScanned,
         checklistScore: `${checklist.scorePercent}% (${checklist.automatedPassed}/${checklist.automatedTotal})`
