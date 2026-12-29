@@ -93,6 +93,7 @@ export async function detectRepoStack(rawRepoPath: string): Promise<RepoStack> {
     hasLighthouserc,
     hasGoMod,
     hasPubspecYaml,
+    hasRustProject,
     gitBranch
   ] = await Promise.all([
     pathExists(path.join(resolvedPath, 'package.json')),
@@ -108,6 +109,7 @@ export async function detectRepoStack(rawRepoPath: string): Promise<RepoStack> {
     pathExists(path.join(resolvedPath, 'lighthouserc.json')),
     pathExists(path.join(resolvedPath, 'go.mod')),
     pathExists(path.join(resolvedPath, 'pubspec.yaml')),
+    pathExists(path.join(resolvedPath, 'Cargo.toml')),
     readGitBranch(resolvedPath)
   ]);
 
@@ -130,6 +132,7 @@ export async function detectRepoStack(rawRepoPath: string): Promise<RepoStack> {
   if (hasDotnetProject) detectedStacks.push('dotnet');
   if (hasGoProject) detectedStacks.push('go');
   if (hasFlutterProject) detectedStacks.push('flutter');
+  if (hasRustProject) detectedStacks.push('rust');
 
   // Fallback para proyectos vanilla sin manifiesto (ej. PHP puro, JS, Python, C#, Go o Dart suelto)
   if (detectedStacks.length === 0) {
@@ -196,6 +199,8 @@ export async function detectRepoStack(rawRepoPath: string): Promise<RepoStack> {
     primaryStack = 'flutter';
   } else if (hasGoProject) {
     primaryStack = 'go';
+  } else if (hasRustProject) {
+    primaryStack = 'rust';
   } else if (detectedStacks[0]) {
     primaryStack = detectedStacks[0];
   }
@@ -212,6 +217,7 @@ export async function detectRepoStack(rawRepoPath: string): Promise<RepoStack> {
     hasDotnetProject,
     hasGoProject,
     hasFlutterProject,
+    hasRustProject,
     hasPlaywright,
     hasAccessibilityTooling,
     packageScripts,

@@ -4,6 +4,7 @@ import { STATION_CATALOG } from '../../domain/catalog.js';
 import { createStationResult } from '../../domain/report.js';
 import type { Finding, StationContext, StationResult, StationRunner } from '../../domain/types.js';
 import { createMissingBinaryResult, runStationCommand } from './stationHelpers.js';
+import { missingCargoResult, runCargo } from './cargo.js';
 
 async function exists(target: string): Promise<boolean> {
   try {
@@ -101,6 +102,10 @@ export class TestsCoverageStation implements StationRunner {
       args = ['test'];
     }
 
+    if (!binary && stack.hasRustProject) {
+      binary = 'cargo';
+    }
+
     if (!binary) {
       return createStationResult({
         metadata: this.metadata,
@@ -120,10 +125,13 @@ export class TestsCoverageStation implements StationRunner {
       });
     }
 
-    const { res, combinedOutput } = await runStationCommand(context, binary, args);
+    const { res, combinedOutput } = binary === 'cargo'
+      ? await runCargo(context, 'test')
+      : await runStationCommand(context, binary, args);
     const durationMs = Date.now() - startedAt;
 
     if (res.notFound) {
+      if (binary === 'cargo') return missingCargoResult(this.metadata, res, durationMs);
       return createMissingBinaryResult({
         metadata: this.metadata,
         command: res.command,
@@ -138,6 +146,7 @@ export class TestsCoverageStation implements StationRunner {
 
     if (res.exitCode !== 0 || res.timedOut) {
       const isEnvMismatch =
+        binary !== 'cargo' &&
         !res.timedOut &&
         /EROFS|read-only file system|ERR_DLOPEN_FAILED|Cannot find module ['"][^'"]*(?:binding|darwin|win32|linux-x64|linux-arm64|wasi)/i.test(
           combinedOutput
@@ -180,6 +189,30 @@ export class TestsCoverageStation implements StationRunner {
         summary: 'La suite de tests falló. Push bloqueado hasta poner los tests en verde.',
         rawOutput: combinedOutput,
         findings
+      });
+    }
+
+    // Cargo también devuelve 0 si ninguna suite (incluidos los doctests) ejecutó pruebas.
+    if (
+      binary === 'cargo' &&
+      /^test result: ok\. 0 passed;/m.test(res.stdout) &&
+      !/^test result: ok\. [1-9]\d* passed;/m.test(res.stdout)
+    ) {
+      return createStationResult({
+        metadata: this.metadata,
+        command: res.command,
+        status: 'warn',
+        durationMs,
+        summary: 'Cargo terminó sin ejecutar ninguna prueba.',
+        rawOutput: combinedOutput,
+        findings: [
+          {
+            severity: 'warning',
+            title: 'No se ejecutaron pruebas de Rust',
+            reason: 'Todas las suites informaron cero pruebas superadas.',
+            howToFix: 'Agrega pruebas con #[test] o comprueba si están marcadas con #[ignore].'
+          }
+        ]
       });
     }
 

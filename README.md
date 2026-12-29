@@ -19,7 +19,7 @@
 npx -y itv-calidad . --fast
 ```
 
-Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flutter/Dart**) y revisa **sintaxis, tipos, tests, secretos filtrados, CVEs, accesibilidad y deuda técnica** antes de subir código a Git. **Nunca modifica ni borra tus archivos.**
+Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go, Flutter/Dart o Rust**) y revisa **sintaxis, tipos, tests, secretos filtrados, CVEs, accesibilidad y deuda técnica** antes de subir código a Git. **Nunca modifica ni borra tus archivos.**
 
 - 🧩 **¿Prefieres botones en tu editor?** [Instalar en VS Code](https://marketplace.visualstudio.com/items?itemName=20luisma.itv-calidad-vscode) · [Instalar en Cursor / Windsurf / Antigravity](https://open-vsx.org/extension/20luisma/itv-calidad-vscode)
 - 🤖 **¿Usas agentes IA (MCP) o GitHub Actions?** Configúralo en 1 línea con `npx -y itv-calidad --mcp` o `uses: 20Luisma/itv-calidad@v1.15.0`.
@@ -43,7 +43,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 ## ¿Qué hace realmente (y qué NO hace)?
 
 ### Lo que SÍ hace (100% real, cero simulaciones)
-- **Ejecuta herramientas reales** sobre tu repositorio local (**Node.js/TypeScript, PHP, Python, .NET/C#, Go o Flutter/Dart**, incluidos repos mixtos o sin manifiesto) respetando sus códigos de salida reales (**cero falsos verdes**).
+- **Ejecuta herramientas reales** sobre tu repositorio local (**Node.js/TypeScript, PHP, Python, .NET/C#, Go, Flutter/Dart o Rust**, incluidos repos mixtos o sin manifiesto) respetando sus códigos de salida reales (**cero falsos verdes**).
 - **Bloquea el push (`exit code != 0`)** si falla cualquier estación obligatoria (sintaxis, tipos, tests/cobertura, CVEs/secretos, E2E o accesibilidad crítica).
 - **Omite con honestidad (`OMITIDA`)** las estaciones que no aplican al stack del proyecto (por ejemplo, si no tiene Playwright), explicándote cómo agregarlas si quieres.
 - **Mide el alcance y confianza del diagnóstico (`Inspección completa`, `Inspección parcial` o `Solo diagnóstico estático`):** nunca confunde *"0 fallos en lo poco que se pudo medir"* con *"listo para producción"*, avisando explícitamente qué capas críticas faltan (tipos, tests o E2E).
@@ -58,7 +58,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
 - **Es un complemento a GitHub Actions / CI, no un reemplazo:** actúa como **primera barrera local rápida** antes del `git push` (evita subir secretos, errores de tipos o CVEs al repo), pero en equipos o despliegues a producción sigue siendo recomendable mantener CI en la nube (entorno limpio reproducible + *Branch Protection*).
 - **No reemplaza** un pentest profesional, un SAST enterprise (SonarQube / CodeQL / Semgrep) ni una auditoría de seguridad formal para sistemas críticos o banca.
 - **No constituye asesoramiento legal:** el bloque operativo/contractual del checklist (DPA, backups, plan 72h) es una guía técnica de buenas prácticas basada en OWASP/RGPD.
-- **Ejecutar únicamente sobre repositorios propios o de confianza:** aunque la ITV es de solo lectura y usa `spawn` con `shell: false`, las Estaciones 3 y 5 ejecutan la suite de pruebas del proyecto inspeccionado (`npm test`, `phpunit`, `pytest`, Playwright). No la ejecutes sobre repositorios desconocidos sin aislamiento previo (contenedor/VM).
+- **Ejecutar únicamente sobre repositorios propios o de confianza:** las Estaciones 3 y 5 ejecutan las pruebas del proyecto (`npm test`, `phpunit`, `pytest`, `cargo test`, Playwright). En Rust, Cargo también puede ejecutar scripts de compilación (`build.rs`) desde la Estación 2. Aísla los repositorios desconocidos en un contenedor o una VM.
 - **No instala ni modifica dependencias en el repo inspeccionado:** utiliza los binarios disponibles en tu máquina o en `node_modules`/`vendor` del propio proyecto.
 - **Compatible con macOS, Windows y Linux:** el botón **Examinar…** abre el selector nativo de carpetas en los 3 sistemas (Finder en macOS, Explorador vía PowerShell en Windows y `zenity`/`kdialog` en Linux), y también puedes pegar cualquier ruta a mano o usar el CLI.
 
@@ -74,6 +74,7 @@ Detecta automáticamente tu proyecto (**Node/TS, PHP, Python, .NET/C#, Go o Flut
   - **.NET / C#:** `dotnet` (`dotnet build`, `dotnet test`, `dotnet list package --vulnerable`).
   - **Go:** `go` (`go vet`, `go test -cover`), `govulncheck`.
   - **Flutter / Dart:** `dart` (`dart analyze`), `flutter test` / `dart test`.
+  - **Rust / Cargo:** con `Cargo.toml` en la raíz, las Estaciones 1–3 ejecutan `cargo metadata`, `cargo clippy` (o `cargo check` si falta Clippy) y `cargo test`. Cargo usa `--offline --locked` y un directorio temporal de compilación. Para compilar y ejecutar pruebas, prepara antes un `Cargo.lock` actualizado y las dependencias en la caché local.
   - **Opcional (WCAG 2.1 AA en vivo sobre URL local):** `npm install -g pa11y` (en macOS/Windows/Linux autodetecta Chrome/Chromium/Brave si ya lo tienes instalado).
 
 ---
