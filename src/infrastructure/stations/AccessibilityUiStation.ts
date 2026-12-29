@@ -152,11 +152,13 @@ export class AccessibilityUiStation implements StationRunner {
           : `Auditoría estática de vistas: ${staticScan.findings.length} hallazgo(s) en ${staticScan.filesScanned} archivo(s).`
       );
     }
-    if (uiResilienceScan.findings.length > 0) {
-      commands.push(`resiliencia UI/focus trap (${uiResilienceScan.filesScanned} archivo(s))`);
+    if (uiResilienceScan.applicableUiFilesScanned > 0 || uiResilienceScan.findings.length > 0) {
+      commands.push(`resiliencia UI/focus trap (${uiResilienceScan.applicableUiFilesScanned} archivo(s))`);
       findings.push(...uiResilienceScan.findings);
       outputs.push(
-        `Resiliencia UI/foco: ${uiResilienceScan.findings.length} aviso(s) en ${uiResilienceScan.filesScanned} archivo(s).`
+        uiResilienceScan.findings.length === 0
+          ? `Resiliencia UI/foco: ${uiResilienceScan.applicableUiFilesScanned} archivo(s) sin hallazgos de localStorage ni focus trap.`
+          : `Resiliencia UI/foco: ${uiResilienceScan.findings.length} aviso(s) en ${uiResilienceScan.applicableUiFilesScanned} archivo(s).`
       );
     }
 

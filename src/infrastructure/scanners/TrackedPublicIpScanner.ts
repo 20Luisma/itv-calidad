@@ -3,7 +3,8 @@ import path from 'node:path';
 import type { CommandExecutor, Finding } from '../../domain/types.js';
 import { walkRepoFiles } from '../fs/RepoFileWalker.js';
 
-const MAX_TRACKED_FILES = 500;
+const MAX_TRACKED_FILES = 5_000;
+const READ_BATCH_SIZE = 50;
 const MAX_FILE_BYTES = 512 * 1024;
 
 const BINARY_EXTENSIONS = new Set([
@@ -21,7 +22,7 @@ const LOCKFILE_BASENAMES = new Set([
   'cargo.lock', 'poetry.lock', 'pubspec.lock', 'go.sum'
 ]);
 
-const IPV4_REGEX = /(?<![\w.\-/])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?![\w.\-])/g;
+const IPV4_REGEX = /(?<![\w.\-])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?![\w.\-])/g;
 const VERSION_PREFIX_REGEX =
   /(?:version|ver|release|build|assemblyversion|fileversion|oid|urn:oid|schema)\s*[:="']*\s*$/i;
 const USER_AGENT_PREFIX_REGEX = /(?:Chrome|WebKit|Safari|Firefox|Mozilla|Edge)\/\s*$/i;
@@ -69,23 +70,33 @@ function shouldSkipPath(relativePath: string): boolean {
 async function readTrackedFiles(
   repoPath: string,
   trackedPaths: readonly string[]
-): Promise<Array<{ relativePath: string; content: string }>> {
+): Promise<{ files: Array<{ relativePath: string; content: string }>; truncated: boolean; eligibleCount: number }> {
+  const eligible = trackedPaths.filter((rel) => !shouldSkipPath(rel));
+  const truncated = eligible.length > MAX_TRACKED_FILES;
+  const targets = eligible.slice(0, MAX_TRACKED_FILES);
   const out: Array<{ relativePath: string; content: string }> = [];
-  for (const rel of trackedPaths) {
-    if (out.length >= MAX_TRACKED_FILES) break;
-    if (shouldSkipPath(rel)) continue;
-    const abs = path.join(repoPath, rel);
-    try {
-      const info = await stat(abs);
-      if (!info.isFile() || info.size > MAX_FILE_BYTES) continue;
-      const content = await readFile(abs, 'utf8');
-      if (content.includes('\u0000')) continue;
-      out.push({ relativePath: rel, content });
-    } catch {
-      // Archivo borrado del working tree o ilegible: omitir sin romper
+
+  for (let i = 0; i < targets.length; i += READ_BATCH_SIZE) {
+    const batch = targets.slice(i, i + READ_BATCH_SIZE);
+    const loaded = await Promise.all(
+      batch.map(async (rel) => {
+        const abs = path.join(repoPath, rel);
+        try {
+          const info = await stat(abs);
+          if (!info.isFile() || info.size > MAX_FILE_BYTES) return null;
+          const content = await readFile(abs, 'utf8');
+          if (content.includes('\u0000')) return null;
+          return { relativePath: rel, content };
+        } catch {
+          return null;
+        }
+      })
+    );
+    for (const item of loaded) {
+      if (item) out.push(item);
     }
   }
-  return out;
+  return { files: out, truncated, eligibleCount: eligible.length };
 }
 
 function scanContentForPublicIps(relativePath: string, content: string): Finding[] {
@@ -125,26 +136,45 @@ export async function scanTrackedPublicIpsAndHygiene(
 ): Promise<{
   filesScanned: number;
   trackedByGit: boolean;
+  truncated?: boolean;
   findings: Finding[];
 }> {
-  const lsRes = await executor.run('git', ['ls-files'], { cwd: repoPath, timeoutMs: 5_000 });
+  const lsRes = await executor.run('git', ['ls-files', '-z'], { cwd: repoPath, timeoutMs: 5_000 });
   const trackedByGit = !lsRes.notFound && !lsRes.timedOut && lsRes.exitCode === 0;
   const trackedPaths = trackedByGit
-    ? lsRes.stdout
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0)
+    ? lsRes.stdout.split('\0').filter((entry) => entry.length > 0)
     : [];
 
-  const files = trackedByGit
-    ? await readTrackedFiles(repoPath, trackedPaths)
-    : (await walkRepoFiles(repoPath, TEXT_FALLBACK_EXTENSIONS, MAX_TRACKED_FILES)).filter(
-        (f) => !shouldSkipPath(f.relativePath)
-      );
+  let files: Array<{ relativePath: string; content: string }>;
+  let truncated = false;
+  let eligibleCount = 0;
+
+  if (trackedByGit) {
+    const readRes = await readTrackedFiles(repoPath, trackedPaths);
+    files = readRes.files;
+    truncated = readRes.truncated;
+    eligibleCount = readRes.eligibleCount;
+  } else {
+    const walked = (await walkRepoFiles(repoPath, TEXT_FALLBACK_EXTENSIONS, MAX_TRACKED_FILES)).filter(
+      (f) => !shouldSkipPath(f.relativePath)
+    );
+    files = walked;
+    eligibleCount = walked.length;
+  }
 
   const findings: Finding[] = [];
   for (const file of files) {
     findings.push(...scanContentForPublicIps(file.relativePath, file.content));
+  }
+
+  if (truncated) {
+    findings.push({
+      severity: 'warning',
+      ruleId: 'public-ipv4-scan-truncated',
+      title: `Escaneo parcial de IPv4 públicas (${MAX_TRACKED_FILES}/${eligibleCount} archivos)`,
+      reason: `El repositorio supera el límite de ${MAX_TRACKED_FILES} archivos elegibles; los restantes no fueron inspeccionados para evitar bloqueos de memoria.`,
+      howToFix: 'Revisa los archivos restantes manualmente o divide el repositorio si almacena grandes volúmenes de texto.'
+    });
   }
 
   if (trackedByGit) {
@@ -165,6 +195,7 @@ export async function scanTrackedPublicIpsAndHygiene(
   return {
     filesScanned: files.length,
     trackedByGit,
+    ...(truncated ? { truncated } : {}),
     findings
   };
 }

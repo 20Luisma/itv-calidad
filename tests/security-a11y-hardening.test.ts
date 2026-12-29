@@ -247,4 +247,140 @@ createServer(async (req, res) => {
     const report = await runner.execute({ repoPath: repo, slowMotionMs: 0 });
     expect(report.stations[0]?.status).toBe('pass');
   });
+
+  it('covers CodeRabbit review regressions across config, scanners, and station reporting', async () => {
+    // 1. Reject malformed file scopes instead of widening to repo-wide exception
+    const cfgRepo = await makeTempRepo('itv-cr-cfg-');
+    await writeRepoFile(
+      cfgRepo,
+      'itv.config.json',
+      JSON.stringify({
+        ruleExceptions: [
+          { ruleId: 'xff-first-hop', file: ['src/a.ts'], reason: 'bad array' },
+          { ruleId: 'xff-first-hop', file: '', reason: 'empty string' },
+          { ruleId: 'xff-first-hop', file: 'src/a.ts', reason: 'valid scoped' }
+        ]
+      })
+    );
+    const cfg = await loadRepoItvConfig(cfgRepo);
+    expect(cfg.config.ruleExceptions).toHaveLength(1);
+    expect(cfg.config.ruleExceptions?.[0]?.file).toBe('src/a.ts');
+
+    // 2. Public IPv4 after URL scheme + git ls-files -z unicode path
+    const ipRepo = await makeTempRepo('itv-cr-ip-');
+    const urlIp = `https://${'45.67'}.${'89.10'}/admin`;
+    await writeRepoFile(ipRepo, 'docs/notas-é.md', `Panel: ${urlIp}\n`);
+    const executor = new SafeCommandExecutor();
+    await executor.run('git', ['init'], { cwd: ipRepo });
+    await executor.run('git', ['add', '.'], { cwd: ipRepo });
+    const ipScan = await scanTrackedPublicIpsAndHygiene(ipRepo, executor);
+    expect(ipScan.findings.some((f) => f.ruleId === 'public-ipv4-tracked' && f.file === 'docs/notas-é.md')).toBe(true);
+
+    // 3. HttpSecurityScanner: PHP 2-arg explode, unrelated .pop(), scoped /health, cross-file API
+    const httpRepo = await makeTempRepo('itv-cr-http-');
+    await writeRepoFile(
+      httpRepo,
+      'src/proxy.php',
+      "<?php\n$ip = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0];\n"
+    );
+    await writeRepoFile(
+      httpRepo,
+      'src/server.ts',
+      `
+import { createServer } from 'node:http';
+createServer((req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0];
+  queue.pop();
+  res.end(ip);
+});
+`
+    );
+    await writeRepoFile(
+      httpRepo,
+      'src/routes.ts',
+      `
+switch (pathname) {
+  case '/api/health':
+    sendJson(res, 200, { status: 'ok' });
+    return;
+  case '/api/data':
+    await loadData();
+    return;
+}
+`
+    );
+    const httpScan = await scanHttpSecurity(httpRepo);
+    expect(httpScan.findings.filter((f) => f.ruleId === 'xff-first-hop')).toHaveLength(2);
+    expect(httpScan.findings.some((f) => f.ruleId === 'static-healthcheck' && f.file === 'src/routes.ts')).toBe(true);
+    expect(httpScan.findings.some((f) => f.ruleId === 'api-no-rate-limit' && f.file === 'src/routes.ts')).toBe(true);
+
+    // 4. InfraRuntimeScanner: per-call native HTTP vs fetch discrimination
+    const infraRepo = await makeTempRepo('itv-cr-infra-');
+    await writeRepoFile(infraRepo, 'package.json', JSON.stringify({ name: 'cr-infra' }));
+    await writeRepoFile(
+      infraRepo,
+      'src/mixed.ts',
+      `
+import http from 'node:http';
+export const safe = () => http.get('http://127.0.0.1:4190/mcp');
+export const other = () => fetch('https://example.com');
+`
+    );
+    await writeRepoFile(
+      infraRepo,
+      'src/badFetch.ts',
+      "export const bad = () => fetch('http://127.0.0.1:4190/mcp');\n"
+    );
+    const infraScan = await scanInfraRuntime(infraRepo, await detectRepoStack(infraRepo));
+    const portFindings = infraScan.findings.filter((f) => f.ruleId === 'whatwg-bad-port');
+    expect(portFindings.some((f) => f.file === 'src/mixed.ts')).toBe(false);
+    expect(portFindings.some((f) => f.file === 'src/badFetch.ts')).toBe(true);
+
+    // 5. UiResilienceScanner: Allman try/catch OK, try/finally warns, catch body warns, clean UI passes (not skipped)
+    const uiRepo = await makeTempRepo('itv-cr-ui-');
+    await writeRepoFile(
+      uiRepo,
+      'public/app.js',
+      `
+function safeAllman() {
+  try
+  {
+    return localStorage.getItem('ok');
+  }
+  catch {
+    return null;
+  }
+}
+`
+    );
+    const runner = new RunItvInspection([new AccessibilityUiStation()], new SafeCommandExecutor());
+    const cleanUiReport = await runner.execute({ repoPath: uiRepo, slowMotionMs: 0 });
+    expect(cleanUiReport.stations[0]?.status).toBe('pass');
+
+    const badTryRepo = await makeTempRepo('itv-cr-try-');
+    await writeRepoFile(
+      badTryRepo,
+      'public/a.js',
+      `
+try {
+  localStorage.setItem('no-catch', '1');
+} finally {
+  done();
+}
+`
+    );
+    await writeRepoFile(
+      badTryRepo,
+      'public/b.js',
+      `
+try {
+  ok();
+} catch {
+  localStorage.setItem('in-catch', '1');
+}
+`
+    );
+    const badTryScan = await scanUiResilience(badTryRepo);
+    expect(badTryScan.findings.filter((f) => f.ruleId === 'unsafe-local-storage')).toHaveLength(2);
+  });
 });

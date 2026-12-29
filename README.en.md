@@ -204,7 +204,14 @@ The `--json` report includes `"schemaVersion": "1.0.0"`. To block CI when a stat
 
 ```json
 {
-  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"],
+  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"]
+}
+```
+
+Separately, if you need to suppress a specific justified observation in Station 4 or 6, you can declare `ruleExceptions` after verifying the justification actually holds in code:
+
+```json
+{
   "ruleExceptions": [
     {
       "ruleId": "api-no-rate-limit",

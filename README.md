@@ -217,7 +217,14 @@ El informe `--json` incluye `"schemaVersion": "1.0.0"`. Para bloquear la CI si u
 
 ```json
 {
-  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"],
+  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"]
+}
+```
+
+De forma independiente, si necesitas suprimir una observación concreta justificada en Estación 4 o 6, puedes declarar `ruleExceptions` verificando primero que la justificación se cumpla realmente en el código:
+
+```json
+{
   "ruleExceptions": [
     {
       "ruleId": "api-no-rate-limit",

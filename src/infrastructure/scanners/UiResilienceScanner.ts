@@ -3,8 +3,10 @@ import { walkRepoFiles } from '../fs/RepoFileWalker.js';
 
 const UI_EXTENSIONS = new Set(['.js', '.mjs', '.ts', '.jsx', '.tsx', '.vue', '.html', '.htm', '.php']);
 const SCRIPT_EXTENSIONS = new Set(['.js', '.mjs', '.ts', '.jsx', '.tsx', '.vue']);
+const VIEW_EXTENSIONS = new Set(['.html', '.htm', '.jsx', '.tsx', '.vue']);
+const UI_PATH_REGEX = /(?:^|\/)(?:public|views|templates|frontend|client|components|pages|ui)\//i;
 
-const LOCAL_STORAGE_CALL_REGEX = /\blocalStorage\.(?:getItem|setItem|removeItem|clear|key)\s*\(/;
+const LOCAL_STORAGE_CALL_REGEX = /\blocalStorage\.(?:getItem|setItem|removeItem|clear|key)\s*\(/g;
 const ARIA_MODAL_TRUE_REGEX =
   /aria-modal\s*=\s*(?:["']true["']|\{\s*true\s*\})|setAttribute\s*\(\s*["']aria-modal["']\s*,\s*["']true["']\s*\)/i;
 const FOCUS_TRAP_LIB_REGEX =
@@ -24,47 +26,103 @@ function isIgnoredUiFile(relativePath: string): boolean {
   );
 }
 
-function isCommentLine(line: string): boolean {
-  return /^\s*(?:\/\/|\/\*|\*)/.test(line);
+function isApplicableUiFile(relativePath: string, content: string): boolean {
+  const norm = relativePath.replace(/\\/g, '/');
+  const ext = norm.slice(norm.lastIndexOf('.')).toLowerCase();
+  if (VIEW_EXTENSIONS.has(ext)) return true;
+  if (UI_PATH_REGEX.test(norm)) return true;
+  return content.includes('localStorage.') || content.includes('aria-modal') || content.includes('document.');
 }
 
-function countBraces(line: string): number {
-  const withoutStrings = line.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '');
-  let delta = 0;
-  for (const ch of withoutStrings) {
-    if (ch === '{') delta += 1;
-    else if (ch === '}') delta -= 1;
+function blankCommentsAndStrings(source: string): string {
+  const chars = source.split('');
+  let i = 0;
+  while (i < chars.length) {
+    const ch = chars[i];
+    const next = chars[i + 1];
+    if (ch === '/' && next === '/') {
+      while (i < chars.length && chars[i] !== '\n') chars[i++] = ' ';
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      chars[i++] = ' ';
+      chars[i++] = ' ';
+      while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/')) {
+        if (chars[i] !== '\n') chars[i] = ' ';
+        i += 1;
+      }
+      if (i < chars.length) chars[i++] = ' ';
+      if (i < chars.length) chars[i++] = ' ';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch;
+      chars[i++] = ' ';
+      while (i < chars.length && chars[i] !== quote) {
+        if (chars[i] === '\\' && i + 1 < chars.length) {
+          if (chars[i] !== '\n') chars[i] = ' ';
+          i += 1;
+        }
+        if (i < chars.length && chars[i] !== '\n') chars[i] = ' ';
+        i += 1;
+      }
+      if (i < chars.length) chars[i++] = ' ';
+      continue;
+    }
+    i += 1;
   }
-  return delta;
+  return chars.join('');
+}
+
+interface TryRange {
+  readonly start: number;
+  readonly end: number;
+  readonly hasCatch: boolean;
+}
+
+function findMatchingBrace(masked: string, openIdx: number): number {
+  let depth = 0;
+  for (let i = openIdx; i < masked.length; i += 1) {
+    if (masked[i] === '{') depth += 1;
+    else if (masked[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function collectCatchProtectedTryRanges(masked: string): TryRange[] {
+  const ranges: TryRange[] = [];
+  const tryRegex = /\btry\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = tryRegex.exec(masked)) !== null) {
+    const openIdx = match.index + match[0].length - 1;
+    const closeIdx = findMatchingBrace(masked, openIdx);
+    if (closeIdx === -1) continue;
+    const afterClose = masked.slice(closeIdx + 1, closeIdx + 64);
+    const hasCatch = /^\s*catch\b/.test(afterClose);
+    if (hasCatch) {
+      ranges.push({ start: openIdx, end: closeIdx, hasCatch });
+    }
+  }
+  return ranges;
 }
 
 function findUnprotectedLocalStorageLines(content: string): number[] {
-  const lines = content.split(/\r?\n/);
-  const tryDepthStack: number[] = [];
-  let braceDepth = 0;
+  const masked = blankCommentsAndStrings(content);
+  const protectedRanges = collectCatchProtectedTryRanges(masked);
   const unsafeLines: number[] = [];
 
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i] ?? '';
-    if (isCommentLine(line)) continue;
-
-    const startsTry = /\btry\s*\{/.test(line);
-    const usesStorage = LOCAL_STORAGE_CALL_REGEX.test(line);
-
-    if (usesStorage && tryDepthStack.length === 0 && !startsTry) {
-      unsafeLines.push(i + 1);
-    }
-
-    const delta = countBraces(line);
-    if (startsTry) {
-      tryDepthStack.push(braceDepth + 1);
-    }
-    braceDepth = Math.max(0, braceDepth + delta);
-    while (tryDepthStack.length > 0 && braceDepth < (tryDepthStack[tryDepthStack.length - 1] ?? 0)) {
-      tryDepthStack.pop();
+  LOCAL_STORAGE_CALL_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = LOCAL_STORAGE_CALL_REGEX.exec(masked)) !== null) {
+    const pos = match.index;
+    const covered = protectedRanges.some((r) => pos > r.start && pos < r.end);
+    if (!covered) {
+      unsafeLines.push(lineNumberAt(content, pos));
     }
   }
-
   return unsafeLines;
 }
 
@@ -87,10 +145,12 @@ function lineNumberAt(content: string, index: number): number {
 
 export async function scanUiResilience(repoPath: string): Promise<{
   filesScanned: number;
+  applicableUiFilesScanned: number;
   findings: Finding[];
 }> {
   const allFiles = await walkRepoFiles(repoPath, UI_EXTENSIONS, 220);
   const files = allFiles.filter((f) => !isIgnoredUiFile(f.relativePath));
+  const applicableUiFilesScanned = files.filter((f) => isApplicableUiFile(f.relativePath, f.content)).length;
   const findings: Finding[] = [];
 
   const projectHasFocusTrap = hasProjectFocusTrap(files);
@@ -131,6 +191,7 @@ export async function scanUiResilience(repoPath: string): Promise<{
 
   return {
     filesScanned: files.length,
+    applicableUiFilesScanned,
     findings
   };
 }

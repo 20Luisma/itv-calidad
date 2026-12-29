@@ -43,12 +43,20 @@ function sanitizeRuleExceptions(raw: unknown): RuleException[] {
     const ruleId = typeof item.ruleId === 'string' ? item.ruleId.trim() : '';
     const reason = typeof item.reason === 'string' ? item.reason.trim() : '';
     if (!ruleId || !reason) continue;
-    const file = typeof item.file === 'string' ? item.file.trim() : '';
-    valid.push({
-      ruleId,
-      reason,
-      ...(file ? { file } : {})
-    });
+
+    if ('file' in item && item.file !== undefined) {
+      if (typeof item.file !== 'string' || item.file.trim().length === 0) {
+        continue;
+      }
+      valid.push({
+        ruleId,
+        reason,
+        file: item.file.trim()
+      });
+      continue;
+    }
+
+    valid.push({ ruleId, reason });
   }
   return valid;
 }

@@ -18,8 +18,10 @@ const NODE_EXTS = new Set(['.ts', '.js', '.mjs', '.cjs']);
 const DEPLOY_USER_ROOT_REGEX =
   /\bDEPLOY_USER\s*=\s*["']?(?:\$\{[^}]*:-root\}|root)["']?(?:\s|$|#)/;
 const FETCH_CALL_REGEX = /\bfetch\s*\(|\?\?\s*fetch\b|\bglobalThis\.fetch\b/;
-const NODE_HTTP_IMPORT_REGEX = /from\s+['"]node:https?['"]|require\s*\(\s*['"]node:https?['"]\s*\)/;
+const NATIVE_HTTP_IMPORT_REGEX = /from\s+['"]node:https?['"]|require\s*\(\s*['"]node:https?['"]\s*\)/;
 const NODE_HTTP_CLIENT_REGEX = /\.(?:request|get)\s*\(/;
+const NATIVE_HTTP_LINE_REGEX = /\bhttps?\.(?:get|request)\s*\(/i;
+const FETCH_LINE_REGEX = /\bfetch\s*\(/i;
 const URL_PORT_REGEX = /https?:\/\/[^/\s'"`)]+:(\d{1,5})(?:[/?#:'"`)\s]|$)/gi;
 const ENV_PORT_REGEX = /\bPORT\s*=\s*["']?(\d{1,5})["']?(?:\s|$|#)/;
 
@@ -64,20 +66,29 @@ function scanDeployScripts(files: readonly { relativePath: string; content: stri
   return findings;
 }
 
-function collectBadPortsFromContent(content: string): Array<{ line: number; port: number }> {
-  const hits: Array<{ line: number; port: number }> = [];
+interface BadPortHit {
+  readonly line: number;
+  readonly port: number;
+  readonly isNativeHttpCall: boolean;
+  readonly isDirectFetchCall: boolean;
+}
+
+function collectBadPortsFromContent(content: string): BadPortHit[] {
+  const hits: BadPortHit[] = [];
   const lines = content.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i] ?? '';
     if (/^\s*(?:\/\/|#|\/\*|\*)/.test(line)) continue;
+    const isNativeHttpCall = NATIVE_HTTP_LINE_REGEX.test(line);
+    const isDirectFetchCall = FETCH_LINE_REGEX.test(line);
 
     URL_PORT_REGEX.lastIndex = 0;
     let urlMatch: RegExpExecArray | null;
     while ((urlMatch = URL_PORT_REGEX.exec(line)) !== null) {
       const port = Number(urlMatch[1]);
       if (WHATWG_BAD_PORTS.has(port)) {
-        hits.push({ line: i + 1, port });
+        hits.push({ line: i + 1, port, isNativeHttpCall, isDirectFetchCall });
       }
     }
 
@@ -85,7 +96,7 @@ function collectBadPortsFromContent(content: string): Array<{ line: number; port
     if (envMatch?.[1]) {
       const port = Number(envMatch[1]);
       if (WHATWG_BAD_PORTS.has(port)) {
-        hits.push({ line: i + 1, port });
+        hits.push({ line: i + 1, port, isNativeHttpCall: false, isDirectFetchCall: false });
       }
     }
   }
@@ -109,7 +120,7 @@ export async function scanInfraRuntime(
       f.content.split(/\r?\n/).some((line) => !/^\s*(?:\/\/|\/\*|\*)/.test(line) && FETCH_CALL_REGEX.test(line))
     );
     const usesNodeHttpClient = backendNodeFiles.some(
-      (f) => NODE_HTTP_IMPORT_REGEX.test(f.content) && NODE_HTTP_CLIENT_REGEX.test(f.content)
+      (f) => NATIVE_HTTP_IMPORT_REGEX.test(f.content) && NODE_HTTP_CLIENT_REGEX.test(f.content)
     );
 
     const targets = [...backendNodeFiles];
@@ -128,11 +139,13 @@ export async function scanInfraRuntime(
       const fileUsesFetch =
         !/^\s*\.env/.test(file.relativePath) &&
         file.content.split(/\r?\n/).some((line) => !/^\s*(?:\/\/|\/\*|\*)/.test(line) && FETCH_CALL_REGEX.test(line));
-      if (!fileUsesFetch && !(usesNodeFetch && !usesNodeHttpClient)) continue;
-
       const hits = collectBadPortsFromContent(file.content);
       const reportedPorts = new Set<number>();
+
       for (const hit of hits) {
+        if (hit.isNativeHttpCall) continue;
+        const shouldReport = hit.isDirectFetchCall || fileUsesFetch || (usesNodeFetch && !usesNodeHttpClient);
+        if (!shouldReport) continue;
         if (reportedPorts.has(hit.port)) continue;
         reportedPorts.add(hit.port);
         findings.push({
