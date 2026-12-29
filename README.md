@@ -216,7 +216,16 @@ npm run itv -- /ruta/a/tu/proyecto --invariants --json
 El informe `--json` incluye `"schemaVersion": "1.0.0"`. Para bloquear la CI si una estación omite una comprobación por falta de una suite de pruebas, añade esta regla a `itv.config.json` o `.itvrc.json`.
 
 ```json
-{ "failOnSkipReasons": ["NO_SUITE_CONFIGURED"] }
+{
+  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"],
+  "ruleExceptions": [
+    {
+      "ruleId": "api-no-rate-limit",
+      "file": "src/interfaces/web/httpApp.ts",
+      "reason": "Servidor HTTP local ligado exclusivamente a 127.0.0.1."
+    }
+  ]
+}
 ```
 
 Solo las omisiones que coincidan con la lista bloquean el push (código de salida `1`). El informe las detalla en `blockingSkips` con el identificador de estación y el código del motivo. Siguen contando como omitidas. Si la lista está vacía o se omite, se conserva el comportamiento habitual. Los códigos desconocidos se ignoran. Con `--sarif`, el motivo del bloqueo se escribe en stderr y stdout conserva el formato SARIF.
@@ -256,9 +265,9 @@ Además del MCP App, puedes instalar la **extensión nativa de barra lateral** (
 | **1** | **Sintaxis y configuración** | Que el código parsee sin errores y los manifiestos estén sanos | `JSON.parse(package.json)`, `npm run lint` o `node --check`, `composer validate --strict`, `php -l`, `python3 -m py_compile` |
 | **2** | **Análisis estático de tipos** | Bugs de tipos, nulos o firmas rotas antes de ejecutar | `tsc --noEmit`, `vendor/bin/phpstan analyse`, `mypy .` / `ruff check .` |
 | **3** | **Tests y cobertura** | Suite local automática + *coverage gate* configurable (default `75%`) | `npm run test:coverage` / `npm test`, `vendor/bin/phpunit` / `composer test`, `pytest -q` |
-| **4** | **Seguridad, CVEs y Diligencia Debida** | CVEs en dependencias + escáner de credenciales, IPs `http://`, `eval()`, `shell: true` + Checklist OWASP/RGPD + archivos legales (`LICENSE`/`SECURITY.md`), licencias `AGPL`/`GPL`, PII accidental y atribución de datos públicos | `npm audit`, `composer audit`, `pip-audit` + escáneres locales propios (`legalChecks` en `itv.config.json`) |
+| **4** | **Seguridad, CVEs y Diligencia Debida** | CVEs en dependencias + escáner de credenciales, `X-Forwarded-For[0]`, IPv4 públicas en `git ls-files`, `MEMORY.md` versionado, `DEPLOY_USER=root`, puertos WHATWG Fetch en Node, healthcheck estático, API sin rate limit, `eval()`/`shell: true` + Checklist OWASP/RGPD + archivos legales, licencias `AGPL`/`GPL`, PII y atribución de datos | `npm audit`, `composer audit`, `pip-audit` + escáneres locales propios (`legalChecks` y `ruleExceptions` en `itv.config.json`) |
 | **5** | **Pruebas E2E en navegador** | Flujos reales de usuario y casos negativos si el repo tiene suite E2E | `npm run test:e2e`, `npm run e2e` o `playwright test` |
-| **6** | **Accesibilidad y calidad UI** | Cumplimiento WCAG 2.1 AA en vistas y/o URL viva | `npm run test:a11y` / `a11y`, `pa11y --standard WCAG2AA <url>` + escáner estático en `.html`, `.htm`, `.php`, `.jsx`, `.tsx`, `.vue` (`lang`, `alt`, `label`, `button`, `a`, saltos de headings) |
+| **6** | **Accesibilidad y calidad UI** | Cumplimiento WCAG 2.1 AA y resiliencia UI en vistas/scripts o URL viva | `npm run test:a11y` / `a11y`, `pa11y --standard WCAG2AA <url>` + escáner estático (`lang`, `alt`, `label`, `button`, `a`, headings, `localStorage` sin `try/catch`, `aria-modal` sin focus trap) |
 | **7** | **Deuda Técnica y Observabilidad (Sonar / Sentry / GitHub)** | Análisis local ligero (archivos grandes, complejidad, duplicados DRY, `debugger`/`var_dump`) + auditoría estática Sentry/logs + **integración opcional en vivo con SonarCloud, Sentry y GitHub Security** | Análisis local (0 cuentas) + API opcional SonarCloud / Sentry / GitHub vía `.env` |
 
 ### Conectar SonarCloud, Sentry y GitHub Security reales (opcional)
@@ -357,6 +366,7 @@ npm run itv -- . --fast # Auto-inspección 7/7 de la propia ITV
 - [docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md](docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md) — Estación 4: Cumplimiento legal, licencias, PII y atribución de fuentes.
 - [docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md](docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md) — Auditoría guiada de invariantes de dominio y pruebas adversarias (0 API keys).
 - [docs/adr/ADR-006-motor-declarativo-invariantes-datos.md](docs/adr/ADR-006-motor-declarativo-invariantes-datos.md) — Motor declarativo de invariantes de datos y negocio (`itv.invariants.json`).
+- [docs/adr/ADR-007-endurecimiento-estacion4-estacion6-excepciones.md](docs/adr/ADR-007-endurecimiento-estacion4-estacion6-excepciones.md) — Endurecimiento determinista de Estaciones 4 y 6 y excepciones justificadas (`ruleExceptions`).
 
 ---
 

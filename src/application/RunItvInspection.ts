@@ -72,6 +72,7 @@ export class RunItvInspection {
           ? options.compliance
           : repoConfig.compliance;
       const effectiveLegalChecks = options.legalChecks ?? repoConfig.legalChecks;
+      const effectiveRuleExceptions = options.ruleExceptions ?? repoConfig.ruleExceptions;
       const skipStations = new Set<StationId>(repoConfig.skipStations ?? []);
 
       onEvent?.({
@@ -94,6 +95,9 @@ export class RunItvInspection {
           ? { compliance: effectiveCompliance }
           : {}),
         ...(effectiveLegalChecks ? { legalChecks: effectiveLegalChecks } : {}),
+        ...(effectiveRuleExceptions && effectiveRuleExceptions.length > 0
+          ? { ruleExceptions: effectiveRuleExceptions }
+          : {}),
         ...(options.signal ? { signal: options.signal } : {})
       };
 

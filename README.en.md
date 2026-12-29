@@ -203,7 +203,16 @@ npm run itv -- /path/to/your/project --invariants --json --lang en
 The `--json` report includes `"schemaVersion": "1.0.0"`. To block CI when a station skips a check because no test suite is configured, add this policy to `itv.config.json` or `.itvrc.json`.
 
 ```json
-{ "failOnSkipReasons": ["NO_SUITE_CONFIGURED"] }
+{
+  "failOnSkipReasons": ["NO_SUITE_CONFIGURED"],
+  "ruleExceptions": [
+    {
+      "ruleId": "api-no-rate-limit",
+      "file": "src/interfaces/web/httpApp.ts",
+      "reason": "Local HTTP server bound exclusively to 127.0.0.1."
+    }
+  ]
+}
 ```
 
 Only matching skips block the push (exit code `1`). The report lists them in `blockingSkips` with their station IDs and reason codes. They still count as skipped. An empty or omitted list preserves the default behavior. Unknown codes are ignored. With `--sarif`, the policy message goes to stderr and stdout remains valid SARIF.
@@ -243,9 +252,9 @@ Install the native sidebar extension with a dedicated shield icon in the Activit
 | **1** | **Syntax & Config** | Code parses cleanly and project manifests are valid | `JSON.parse(package.json)`, `npm run lint` / `node --check`, `composer validate --strict`, `php -l`, `python3 -m py_compile` |
 | **2** | **Static Type Analysis** | Type bugs, null safety, and broken contracts before runtime | `tsc --noEmit`, `vendor/bin/phpstan analyse`, `mypy .` / `ruff check .` |
 | **3** | **Tests & Coverage** | Automated local test suite + configurable coverage gate (default `75%`) | `npm run test:coverage` / `npm test`, `vendor/bin/phpunit`, `pytest -q` |
-| **4** | **Security, CVEs & Due Diligence** | Dependency CVEs + hardcoded secret/IP/`eval()`/`shell: true` scanner + OWASP/GDPR checklist + legal files (`LICENSE`/`SECURITY.md`), `AGPL`/`GPL` license check, accidental PII, and public dataset attribution | `npm audit`, `composer audit`, `pip-audit` + built-in local scanners (`legalChecks` in `itv.config.json`) |
+| **4** | **Security, CVEs & Due Diligence** | Dependency CVEs + secrets, `X-Forwarded-For[0]`, tracked public IPv4s (`git ls-files`), tracked `MEMORY.md`, `DEPLOY_USER=root`, WHATWG Fetch bad ports in Node, static healthchecks, APIs without rate limit, `eval()`/`shell: true`, OWASP/GDPR checklist, legal files, `AGPL`/`GPL` licenses, PII, and dataset attribution | `npm audit`, `composer audit`, `pip-audit` + built-in local scanners (`legalChecks` & `ruleExceptions` in `itv.config.json`) |
 | **5** | **Browser E2E Tests** | Real user flows and negative paths if the repo includes E2E tests | `npm run test:e2e`, `npm run e2e`, or `playwright test` |
-| **6** | **Accessibility & UI Quality** | WCAG 2.1 AA compliance on views and/or live local URL | `npm run test:a11y`, `pa11y --standard WCAG2AA <url>` + static scanner on `.html/.htm/.php/.jsx/.tsx/.vue` |
+| **6** | **Accessibility & UI Quality** | WCAG 2.1 AA compliance and UI resilience across views/scripts or live URL | `npm run test:a11y`, `pa11y --standard WCAG2AA <url>` + static scanner (`lang`, `alt`, `label`, `button`, `a`, headings, unprotected `localStorage`, `aria-modal` without focus trap) |
 | **7** | **Code Health & Observability** | Local static analysis (large files, cyclomatic complexity, DRY duplicates, `debugger`/`var_dump`, Sentry/log checks) + **optional live SonarCloud, Sentry & GitHub Security connectors** | Local scanner (0 accounts) + optional API integration via `.env` / `SecretStorage` |
 
 ---
@@ -303,6 +312,7 @@ npm run itv -- . --fast # 7/7 self-inspection
 - [docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md](docs/adr/ADR-004-estacion-4-cumplimiento-legal-licencias-pii.md) — Station 4: Local legal, license, PII, and dataset attribution checks.
 - [docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md](docs/adr/ADR-005-auditoria-guiada-invariantes-dominio.md) — Guided domain invariant audit brief and adversarial regression testing (0 API keys).
 - [docs/adr/ADR-006-motor-declarativo-invariantes-datos.md](docs/adr/ADR-006-motor-declarativo-invariantes-datos.md) — Declarative data & business invariants engine (`itv.invariants.json`).
+- [docs/adr/ADR-007-endurecimiento-estacion4-estacion6-excepciones.md](docs/adr/ADR-007-endurecimiento-estacion4-estacion6-excepciones.md) — Deterministic Station 4 & 6 hardening rules and justified `ruleExceptions`.
 
 ---
 
