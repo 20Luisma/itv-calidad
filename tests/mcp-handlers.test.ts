@@ -1,7 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
-import type { InspectionReport } from '../src/domain/types.js';
+import { RunItvInspection } from '../src/application/RunItvInspection.js';
+import type { InspectionReport, CommandExecutor } from '../src/domain/types.js';
+import { SecurityCvesStation } from '../src/infrastructure/stations/SecurityCvesStation.js';
 import {
   handleListStations,
   handlePrePushGatePrompt,
@@ -119,24 +122,98 @@ describe('MCP Handlers (itv-calidad)', () => {
     expect(secErr.isError).toBe(true);
   });
 
-  it('declares explicit MCP safety annotations for all 5 tools and registers prompts/resources', () => {
+  it('declares accurate per-tool MCP safety annotations for all 5 tools and registers prompts/resources', () => {
     const serverSrc = readFileSync(path.resolve('src/interfaces/mcp/server.ts'), 'utf8');
-    for (const toolName of [
-      'list_itv_stations',
-      'run_itv',
-      'get_security_checklist',
-      'prepare_domain_invariant_audit',
-      'audit_data_invariants'
-    ]) {
-      expect(serverSrc).toContain(`'${toolName}'`);
+    const expectedAnnotations: Record<
+      string,
+      { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean }
+    > = {
+      list_itv_stations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      run_itv: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true
+      },
+      get_security_checklist: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true
+      },
+      prepare_domain_invariant_audit: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false
+      },
+      audit_data_invariants: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: true
+      }
+    };
+
+    const toolBlocks = serverSrc.split('server.registerTool(').slice(1);
+    expect(toolBlocks).toHaveLength(5);
+
+    for (const [toolName, expected] of Object.entries(expectedAnnotations)) {
+      const block = toolBlocks.find((chunk) => chunk.trimStart().startsWith(`'${toolName}'`));
+      expect(block, `Missing registerTool block for ${toolName}`).toBeTruthy();
+      expect(block).toContain(`readOnlyHint: ${String(expected.readOnlyHint)}`);
+      expect(block).toContain(`destructiveHint: ${String(expected.destructiveHint)}`);
+      expect(block).toContain(`idempotentHint: ${String(expected.idempotentHint)}`);
+      expect(block).toContain(`openWorldHint: ${String(expected.openWorldHint)}`);
     }
-    expect(serverSrc.match(/readOnlyHint:\s*true/g)?.length).toBe(5);
-    expect(serverSrc.match(/destructiveHint:\s*false/g)?.length).toBe(5);
-    expect(serverSrc.match(/idempotentHint:\s*true/g)?.length).toBe(5);
-    expect(serverSrc.match(/openWorldHint:\s*(true|false)/g)?.length).toBe(5);
+
     expect(serverSrc).toContain("'itv-pre-push-gate-skill'");
     expect(serverSrc).toContain("'itv-pre-push-gate'");
     expect(serverSrc).toContain("'audit_domain_invariants'");
+  });
+
+  it('isolates security-only inspection to Station 4 and skips data invariants when includeDataInvariants is false', async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'itv-sec-only-'));
+    try {
+      writeFileSync(
+        path.join(tmpDir, 'itv.invariants.json'),
+        JSON.stringify({
+          schemaVersion: '1.0.0',
+          customCommand: 'echo should-not-run',
+          datasets: [],
+          rules: []
+        })
+      );
+      const mockExecutor: CommandExecutor = {
+        run: vi.fn().mockResolvedValue({
+          command: 'mock',
+          exitCode: 0,
+          stdout: '',
+          stderr: '',
+          durationMs: 5,
+          notFound: false,
+          timedOut: false
+        })
+      };
+      const runner = new RunItvInspection([new SecurityCvesStation()], mockExecutor, {
+        includeDataInvariants: false
+      });
+      const res = await handleSecurityChecklist({ repoPath: tmpDir }, runner);
+      expect(res.isError).toBeUndefined();
+      const parsed = JSON.parse(res.content[0]!.text);
+      expect(parsed.securityStation).toBeTruthy();
+      expect(parsed.checklist).toBeTruthy();
+      const calls = vi.mocked(mockExecutor.run).mock.calls;
+      expect(calls.every(([cmd, args]) => cmd === 'git' && args[0] === 'ls-files')).toBe(true);
+      expect(JSON.stringify(calls)).not.toContain('should-not-run');
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('exposes itv-pre-push-gate SKILL.md as MCP resource and MCP prompt (with optional repoPath and EU compliance)', async () => {

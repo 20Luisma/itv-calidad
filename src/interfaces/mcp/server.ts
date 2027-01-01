@@ -122,7 +122,7 @@ server.registerTool(
   {
     title: 'ITV de Código',
     description:
-      'Ejecuta la ITV de Código completa (7 estaciones) sobre un repositorio local antes de hacer git push o deploy, y renderiza la cabina visual interactiva.',
+      'Ejecuta la ITV de Código completa (7 estaciones, incluyendo suites de tests/E2E del repositorio objetivo) sobre un repositorio local antes de hacer git push o deploy, y renderiza la cabina visual interactiva.',
     inputSchema: {
       repoPath: z
         .string()
@@ -143,9 +143,9 @@ server.registerTool(
         .describe('Perfiles opcionales de compliance técnico (ej. ["eu"] para RGPD, EU AI Act, LSSI-CE y EAA)')
     },
     annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      idempotentHint: true,
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
       openWorldHint: true
     },
     _meta: {
@@ -168,7 +168,7 @@ server.registerTool(
   {
     title: 'Checklist de Seguridad OWASP / RGPD',
     description:
-      'Ejecuta la auditoría de seguridad (CVEs, secretos, IPs, cabeceras HTTP) y devuelve el Checklist OWASP ASVS / RGPD Art. 32.',
+      'Ejecuta únicamente la Estación 4 de seguridad (CVEs, secretos, IPs, cabeceras HTTP) sin ejecutar suites de tests del repositorio y devuelve el Checklist OWASP ASVS / RGPD Art. 32.',
     inputSchema: {
       repoPath: z.string().min(1).describe('Ruta absoluta al repositorio local a auditar')
     },
@@ -176,7 +176,7 @@ server.registerTool(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
-      openWorldHint: false
+      openWorldHint: true
     }
   },
   async (args) => handleSecurityChecklist(args)
@@ -217,7 +217,7 @@ server.registerTool(
   {
     title: 'Auditar Invariantes de Datos y Negocio',
     description:
-      'Evalúa de forma local, determinista y en solo lectura las reglas declarativas de itv.invariants.json sobre archivos JSON/NDJSON locales (y opcionalmente test:invariants / customCommand) con 0 API keys.',
+      'Evalúa de forma local y determinista las reglas declarativas de itv.invariants.json sobre archivos JSON/NDJSON locales y, si están configurados, ejecuta test:invariants o customCommand del repositorio objetivo (0 API keys).',
     inputSchema: {
       repoPath: z.string().min(1).describe('Ruta absoluta al repositorio local a auditar'),
       configFile: z
@@ -228,10 +228,10 @@ server.registerTool(
       format: z.enum(['json', 'markdown']).optional().describe('Formato de salida: json (default) o markdown')
     },
     annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: true
     }
   },
   async (args) => handleAuditDataInvariants(args)

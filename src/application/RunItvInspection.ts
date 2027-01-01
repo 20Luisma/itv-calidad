@@ -48,7 +48,8 @@ async function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 export class RunItvInspection {
   constructor(
     private readonly stations: readonly StationRunner[],
-    private readonly executor: CommandExecutor
+    private readonly executor: CommandExecutor,
+    private readonly options: { readonly includeDataInvariants?: boolean } = {}
   ) {}
 
   async execute(
@@ -141,16 +142,18 @@ export class RunItvInspection {
         }
       }
 
-      const dataInvariants = (await hasDataInvariantsConfig(stack.repoPath))
-        ? await runDataInvariantsAudit({
-            repoPath: stack.repoPath,
-            stack,
-            executor: this.executor,
-            commandTimeoutMs,
-            ...(repoConfig.lang ? { lang: repoConfig.lang } : {}),
-            ...(options.signal ? { signal: options.signal } : {})
-          })
-        : undefined;
+      const shouldRunDataInvariants = this.options.includeDataInvariants ?? true;
+      const dataInvariants =
+        shouldRunDataInvariants && (await hasDataInvariantsConfig(stack.repoPath))
+          ? await runDataInvariantsAudit({
+              repoPath: stack.repoPath,
+              stack,
+              executor: this.executor,
+              commandTimeoutMs,
+              ...(repoConfig.lang ? { lang: repoConfig.lang } : {}),
+              ...(options.signal ? { signal: options.signal } : {})
+            })
+          : undefined;
 
       const report = buildInspectionReport({
         inspectionId,
