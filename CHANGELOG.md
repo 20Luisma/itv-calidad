@@ -4,6 +4,14 @@ All notable changes to **ITV Code Gate (`itv-calidad`)** are documented in this 
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- **Accurate MCP tool safety annotations & isolated `get_security_checklist`:**
+  - Updated `run_itv` and `audit_data_invariants` in `src/interfaces/mcp/server.ts` to declare `readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, and `openWorldHint: true` so MCP clients (e.g., Codex CLI, VS Code Copilot, Goose) prompt before executing target repository test/E2E suites or `test:invariants` / `customCommand`. Thanks to **Nadav Alkaslassy** for privately reporting the `run_itv` annotation issue.
+  - Isolated `get_security_checklist` to run **Station 4 (`SecurityCvesStation`) only** without running target test suites or `itv.invariants.json` (`includeDataInvariants: false`), and marked `openWorldHint: true` to reflect external package audit lookups.
+  - Replaced global count assertions in `tests/mcp-handlers.test.ts` with exact per-tool annotation verification and added a regression test confirming Station 4 isolation.
+
 ## [1.15.0] - 2026-12-29
 
 ### Added

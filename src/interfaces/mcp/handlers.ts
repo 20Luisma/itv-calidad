@@ -7,6 +7,7 @@ import { getCoreLabels, resolveLang, type SupportedLang } from '../../domain/i18
 import type { ComplianceProfile, InspectionReport } from '../../domain/types.js';
 import { loadLocalEnv } from '../../infrastructure/config/loadDotEnv.js';
 import { SafeCommandExecutor } from '../../infrastructure/exec/SafeCommandExecutor.js';
+import { SecurityCvesStation } from '../../infrastructure/stations/SecurityCvesStation.js';
 import { createDefaultStations } from '../../infrastructure/stations/index.js';
 
 export interface RunItvInput {
@@ -38,6 +39,13 @@ export type InspectionRunner = {
 function createDefaultRunner(): InspectionRunner {
   loadLocalEnv();
   return new RunItvInspection(createDefaultStations(), new SafeCommandExecutor());
+}
+
+function createSecurityChecklistRunner(): InspectionRunner {
+  loadLocalEnv();
+  return new RunItvInspection([new SecurityCvesStation()], new SafeCommandExecutor(), {
+    includeDataInvariants: false
+  });
 }
 
 export const SKILL_URI = 'skill://itv-calidad/itv-pre-push-gate/SKILL.md';
@@ -213,7 +221,7 @@ export async function handleRunItv(
 
 export async function handleSecurityChecklist(
   input: { repoPath: string },
-  runner: InspectionRunner = createDefaultRunner()
+  runner: InspectionRunner = createSecurityChecklistRunner()
 ): Promise<McpToolResponse> {
   try {
     const report = await runner.execute({

@@ -11,6 +11,7 @@
 Las Estaciones 3 y 5 ejecutan las suites de pruebas definidas por el propio repositorio inspeccionado (`npm test`, `phpunit`, `pytest`, Playwright). Al igual que ejecutar `npm test` manualmente, eso implica ejecutar código de pruebas perteneciente al proyecto objetivo.
 - **Uso recomendado:** ejecutar únicamente sobre **repositorios propios o de confianza**.
 - **Repositorios desconocidos o de terceros:** ejecutar siempre dentro de un **contenedor aislado (Docker) o máquina virtual descartable**, sin acceso a tus credenciales locales.
+- **Anotaciones de seguridad MCP:** las herramientas `run_itv` y `audit_data_invariants` declaran `readOnlyHint: false`, `destructiveHint: true` e `idempotentHint: false` para que los clientes MCP soliciten confirmación explícita antes de ejecutar suites de pruebas o comandos personalizados (`test:invariants` / `customCommand`) del repositorio objetivo. Por su parte, `get_security_checklist` ejecuta únicamente la Estación 4 (sin suites de pruebas ni `itv.invariants.json`) y declara `openWorldHint: true` porque las auditorías de dependencias consultan registros externos.
 
 ### 2. Gestión de credenciales opcionales
 - La herramienta funciona **sin ninguna cuenta ni API key**.
@@ -34,6 +35,7 @@ Si detectas una vulnerabilidad de seguridad en `itv-calidad`, abre un **Private 
 Stations 3 and 5 execute the target repository's own test suites (`npm test`, `phpunit`, `pytest`, Playwright). Just like running `npm test` directly, this executes test code authored by the inspected project.
 - **Recommended usage:** run only on **your own or trusted repositories**.
 - **Untrusted / third-party repositories:** always run inside an **isolated container (Docker) or disposable VM** with no access to local credentials.
+- **MCP safety annotations:** `run_itv` and `audit_data_invariants` explicitly declare `readOnlyHint: false`, `destructiveHint: true`, and `idempotentHint: false` so MCP clients prompt for user confirmation before running target repository test suites or custom commands (`test:invariants` / `customCommand`). `get_security_checklist` runs only Station 4 (no test suites or `itv.invariants.json`) and declares `openWorldHint: true` because dependency audits query external registries.
 
 ### 2. Optional credentials handling
 - Works out of the box with **zero accounts or API keys**.
